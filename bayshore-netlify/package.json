@@ -1,0 +1,9 @@
+{
+  "name": "bayshore-straight-pool-league",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^8.2.0"
+  }
+}
