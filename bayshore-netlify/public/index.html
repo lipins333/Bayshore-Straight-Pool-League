@@ -151,11 +151,11 @@ button.pressed{filter:brightness(.68) saturate(1.1);box-shadow:inset 0 3px 7px r
 <div class="sec">
 <h1>Match Results Entry</h1>
 <div style="color:var(--mut);font-size:13px">Pick a division, choose a scheduled match, enter the results, then save them.</div>
-<div class="card" id="impcard"><div class="btns" style="justify-content:space-between;align-items:center"><label style="margin:0">IMPORT SCORES FROM STRAIGHT POOL DELUXE (IMAGES)</label><span class="pill" id="impst"></span></div>
-<div style="color:var(--mut);font-size:12px;margin:6px 0 8px">Pick the score images (PNG or JPEG) saved from the iPad. Each one is read and shown below for you to check before anything is entered.</div>
-<div class="btns" style="align-items:center"><button id="impchoose" class="b2">Choose Score Images…</button><button id="impsetf" style="background:#6b7f95">Set Scores Folder…</button><button id="impscan" class="ghost" disabled>Scan Folder for New Scores</button><input type="file" id="impfiles" accept="image/png,image/jpeg" multiple style="display:none"></div>
+<div class="card" id="impcard"><div class="btns" style="justify-content:space-between;align-items:center"><label style="margin:0">IMPORT SCORES FROM STRAIGHT POOL DELUXE (IMAGES OR JSON)</label><span class="pill" id="impst"></span></div>
+<div style="color:var(--mut);font-size:12px;margin:6px 0 8px">Pick the score images (PNG or JPEG) saved from the iPad. Each one is read and shown below for you to check before anything is entered. Or press Import JSON File to load a match export from the app; its numbers are used directly, with no picture to read.</div>
+<div class="btns" style="align-items:center"><button id="impchoose" class="b2">Choose Score Images…</button><button id="impsetf" style="background:#6b7f95">Set Scores Folder…</button><button id="impscan" class="ghost" disabled>Scan Folder for New Scores</button><button id="impjson" class="b2">Import JSON File…</button><input type="file" id="impfiles" accept="image/png,image/jpeg" multiple style="display:none"><input type="file" id="impjf" accept=".json,application/json" multiple style="display:none"></div>
 <div id="impfold" class="dm" style="margin-top:6px"></div>
-<label style="margin-top:10px;display:flex;gap:8px;align-items:center;text-transform:none;font-size:13px;color:#33463c"><input type="checkbox" id="impspot" checked style="width:auto"> The app’s Points already include the handicap spot (Points entered = app Points − spot)</label>
+<label style="margin-top:10px;display:flex;gap:8px;align-items:center;text-transform:none;font-size:13px;color:#33463c"><input type="checkbox" id="impspot" checked style="width:auto"> The app’s Points already include the handicap spot (images only: Points entered = app Points − spot)</label>
 <div id="implist"></div>
 <div class="btns" style="margin-top:8px"><button id="impenter" disabled>Enter Selected Matches</button><button id="impclr" class="ghost" style="display:none">Clear List</button></div></div>
 <div class="card" id="entry"><div id="emode" style="font-weight:700;color:#1c4f9c"></div>
@@ -767,6 +767,55 @@ async function impBuild(f,txt){
  const dup=S[p.d].m.some(m=>same(m,s.w,s.a,s.b))||S[p.d].p.some(m=>same(m,s.w,s.a,s.b));
  if(dup){it.dup=true;it.sel=false;it.notes.unshift("Already entered for Week "+s.w)}
  return it}
+// ---------- Import from the app's JSON export ----------
+const impThumb=x=>x.url?`<img src="${x.url}" onclick="impzoom(this)" title="Tap to enlarge" style="width:70px;height:52px;object-fit:cover;border-radius:5px;flex:none;cursor:zoom-in">`:`<div style="width:70px;height:52px;flex:none;border-radius:5px;background:#e3e8ef;color:#3c4c63;font:800 12px/52px Arial,Helvetica,sans-serif;text-align:center">JSON</div>`;
+const jnorm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+function jRoster(name){const R=rosterAll(),n=jnorm(name);let x=R.find(r=>jnorm(r.n)==n);if(x)return x;const f=R.filter(r=>locName(String(name),r.n)>=0);return f.length==1?f[0]:null}
+function impFromGame(g,fname,key){
+ const it={key,name:fname,json:true,sel:true,notes:[]},P=g.players||[];
+ if(g.is_ghost_game){it.err="This is a practice (ghost) game";return it}
+ if(P.length!=2){it.err="This game doesn’t have two players";return it}
+ const r1=jRoster(P[0].display_name),r2=jRoster(P[1].display_name);
+ if(!r1||!r2){it.err="Couldn’t match “"+(!r1?P[0].display_name:P[1].display_name)+"” to a league player";return it}
+ if(r1.d!=r2.d||r1.n==r2.n){it.err=r1.n+" and "+r2.n+" aren’t two players in the same division";return it}
+ const d=r1.d,A0=r1.n,B0=r2.n,hs={[A0]:+P[0].handicap||0,[B0]:+P[1].handicap||0},who={};who[P[0].display_name]=A0;who[P[1].display_name]=B0;
+ const st={[A0]:{run:0,pen:0,inn:0,hi:0,f3:0,seq:0},[B0]:{run:0,pen:0,inn:0,hi:0,f3:0,seq:0}};let winner=null;const unk=new Set();
+ for(const t of g.turns||[]){const n=who[t.player];if(!n)continue;const s=st[n],run=+t.run||0,o=String(t.turn_outcome||"").toLowerCase();s.run+=run;s.hi=Math.max(s.hi,run);
+  if(o=="win"){winner=n;s.seq=0;continue}
+  s.inn++;
+  if(/break/.test(o)&&/foul/.test(o)){s.pen+=2;s.seq++}
+  else if(o=="scratch"||o=="foul"||/foul/.test(o)){s.pen+=1;s.seq++}
+  else{s.seq=0;if(o!="miss"&&o!="safety")unk.add(o)}
+  if(s.seq>=3)s.f3=1}
+ const raw={[A0]:st[A0].run-st[A0].pen,[B0]:st[B0].run-st[B0].pen},tot={[A0]:raw[A0]+hs[A0],[B0]:raw[B0]+hs[B0]};
+ if(!winner){winner=tot[A0]>=tot[B0]?A0:B0;it.notes.push("The file doesn’t say who won, so the higher total was used — check the winner")}
+ const tg=+g.target_score||0,L=winner==A0?B0:A0;
+ if(tg&&(tot[winner]<tg||tot[L]>=tg))it.notes.push("Totals including the handicap spot are "+tot[A0]+" and "+tot[B0]+" against a target of "+tg+" — check the points");
+ if(unk.size)it.notes.push("Unrecognized turn ending ("+[...unk].join(", ")+") — check the points");
+ [A0,B0].forEach(n=>{if(st[n].f3)it.notes.push(n+" has three fouls in a row — the penalty isn’t counted, check the points")});
+ const s=schedFind({d,A:A0,B:B0});if(!s){it.err=A0+" vs "+B0+" isn’t on the schedule";return it}
+ const sw=s.a!=A0,SA=sw?B0:A0,SB=sw?A0:B0;
+ const dtm=g.date_played?new Date(g.date_played):null;
+ Object.assign(it,{d,w:s.w,A:SA,B:SB,sa:raw[SA],sb:raw[SB],ra:st[SA].hi,rb:st[SB].hi,inA:st[SA].inn,inB:st[SB].inn,spA:hs[SA],spB:hs[SB],appA:tot[SA],appB:tot[SB],date:dtm&&!isNaN(dtm)?dtm.toLocaleDateString("en-US"):""});
+ it.win=winner==SA?"a":"b";
+ const k=tkey(d,s.a,s.b),pub=(S.h.draft[s.w]||{})[k]||(S.h.pub[s.w]||{})[k],hc=pub||hcalc(hpc(),d,s.a,s.b);
+ if(pub){it.na=pub.g-pub.pa;it.nb=pub.g-pub.pb;const dif=Math.abs(pub.pa-pub.pb),sd=Math.abs(hs[SA]-hs[SB]);if(dif!=sd)it.notes.push("App handicap spot is "+sd+" but the published league handicap is "+dif+" — check the goals")}
+ else{it.na=hc.g-hs[SA];it.nb=hc.g-hs[SB];it.notes.push("No handicap published for this match — goals use the app’s handicap spot ("+Math.abs(hs[SA]-hs[SB])+")")}
+ impBpi(it);
+ it.notes.push("Points = balls pocketed minus fouls ("+it.sa+" and "+it.sb+"); BPI = points ÷ innings ("+it.sa+" ÷ "+it.inA+" and "+it.sb+" ÷ "+it.inB+")");
+ const dup=S[d].m.some(m=>same(m,s.w,s.a,s.b))||S[d].p.some(m=>same(m,s.w,s.a,s.b))||!!(S.imp&&S.imp[key]);
+ if(dup){it.dup=true;it.sel=false;it.notes.unshift("Already entered for Week "+s.w)}
+ return it}
+async function impJson(files){if(IMP.busy)return;IMP.busy=true;let games=0;
+ try{for(const f of files){let o;try{o=JSON.parse(await f.text())}catch(e){const it={key:"json-file|"+f.name+"|"+f.size+"|"+f.lastModified,name:f.name,json:true,err:"This file isn’t valid JSON",sel:false,notes:[]};if(!IMP.items.some(x=>x.key==it.key))IMP.items.push(it);continue}
+  const G=[...(o.games_played||[]),...(o.games_scored||[]),...(o.games_other||[])];
+  if(!G.length){IMP.items.push({key:"json-file|"+f.name+"|"+f.size+"|"+f.lastModified,name:f.name,json:true,err:"No games found in this file",sel:false,notes:[]});continue}
+  G.forEach((g,i)=>{games++;const key="json:"+(g.game_uuid||f.name+"#"+i);let it;try{it=impFromGame(g,f.name,key)}catch(e){it={key,name:f.name,json:true,err:"Couldn’t read this game ("+(e.message||e)+")",sel:false,notes:[]}}
+   if(it.err)it.sel=false;if(!IMP.items.some(x=>x.key==it.key))IMP.items.push(it)})}}
+ finally{IMP.busy=false}
+ renderImp();const g=IMP.items.filter(x=>x.json&&!x.err&&!x.dup).length;impSt(g+" of "+games+" game"+(games==1?"":"s")+" ready to review"+(games-g?" · "+(games-g)+" need attention":""),g>0)}
+$("impjson").onclick=()=>$("impjf").click();
+$("impjf").onchange=e=>{const fs=[...e.target.files];e.target.value="";if(fs.length)impJson(fs)};
 const impSt=(t,ok)=>{$("impst").textContent=t;$("impst").className="pill"+(ok?" ok":"")};
 let ocrP=null,ocrW=null;
 const ocrLoad=()=>ocrP||(ocrP=new Promise((res,rej)=>{if(window.Tesseract)return res();const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=res;s.onerror=()=>{ocrP=null;rej(new Error("Couldn’t load the text reader — it needs an internet connection"))};document.head.appendChild(s)}));
@@ -787,8 +836,8 @@ async function impRun(files){if(IMP.busy)return;IMP.busy=true;let n=0;
  renderImp();const g=IMP.items.filter(x=>!x.err&&!x.dup).length;impSt(g+" of "+files.length+" ready to review"+(files.length-g?" · "+(files.length-g)+" need attention":""),g>0)}
 const fld=(i,k,v)=>`<input type="number" step="any" value="${v==null||isNaN(v)?"":v}" onchange="impset(${i},'${k}',this.value)" style="width:100%;min-width:0">`;
 function renderImp(){const L=IMP.items;
- $("implist").innerHTML=L.map((x,i)=>x.err?`<div class="card" style="margin:8px 0"><div style="display:flex;gap:10px;align-items:center"><img src="${x.url}" onclick="impzoom(this)" title="Tap to enlarge" style="width:70px;height:52px;object-fit:cover;border-radius:5px;flex:none;cursor:zoom-in"><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(x.name)}</b><div class="dm" style="color:#a8483c">⚠ ${esc(x.err)}. Enter this one with the form below.</div></div><button class="del sm" onclick="impdel(${i})">Remove</button></div></div>`
- :`<div class="card" style="margin:8px 0${x.dup?";opacity:.7":""}"><div style="display:flex;gap:10px;align-items:center"><input type="checkbox" ${x.sel?"checked":""} onchange="impset(${i},'sel',this.checked)" style="width:22px;height:22px;flex:none;margin:0"><img src="${x.url}" onclick="impzoom(this)" title="Tap to enlarge" style="width:70px;height:52px;object-fit:cover;border-radius:5px;flex:none;cursor:zoom-in"><div style="flex:1;min-width:0"><b>Week ${x.w} · ${DN[x.d]}</b><div style="font-size:15px;font-weight:700">${esc(x.A)} vs ${esc(x.B)}</div><div class="dm">${esc(x.name)}${x.date?" · played "+esc(x.date):""}</div></div><button class="del sm" onclick="impdel(${i})">Remove</button></div>
+ $("implist").innerHTML=L.map((x,i)=>x.err?`<div class="card" style="margin:8px 0"><div style="display:flex;gap:10px;align-items:center">${impThumb(x)}<div style="flex:1;min-width:0"><b style="font-size:13px">${esc(x.name)}</b><div class="dm" style="color:#a8483c">⚠ ${esc(x.err)}. Enter this one with the form below.</div></div><button class="del sm" onclick="impdel(${i})">Remove</button></div></div>`
+ :`<div class="card" style="margin:8px 0${x.dup?";opacity:.7":""}"><div style="display:flex;gap:10px;align-items:center"><input type="checkbox" ${x.sel?"checked":""} onchange="impset(${i},'sel',this.checked)" style="width:22px;height:22px;flex:none;margin:0">${impThumb(x)}<div style="flex:1;min-width:0"><b>Week ${x.w} · ${DN[x.d]}</b><div style="font-size:15px;font-weight:700">${esc(x.A)} vs ${esc(x.B)}</div><div class="dm">${esc(x.name)}${x.date?" · played "+esc(x.date):""}</div></div><button class="del sm" onclick="impdel(${i})">Remove</button></div>
  <div style="display:grid;grid-template-columns:96px repeat(4,minmax(0,1fr));gap:4px 8px;align-items:center;margin-top:8px"><div></div><label style="margin:0">POINTS</label><label style="margin:0">BPI</label><label style="margin:0">HI RUN</label><label style="margin:0">GOAL</label>
  <div class="dm">${esc(hshort(x.A))}</div>${fld(i,"sa",x.sa)}${fld(i,"ba",x.ba)}${fld(i,"ra",x.ra)}${fld(i,"na",x.na)}
  <div class="dm">${esc(hshort(x.B))}</div>${fld(i,"sb",x.sb)}${fld(i,"bb",x.bb)}${fld(i,"rb",x.rb)}${fld(i,"nb",x.nb)}</div>
