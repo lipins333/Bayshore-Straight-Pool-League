@@ -32,7 +32,7 @@ button.del{background:#6b7f95;padding:6px 12px;font-size:13px}button.b2{backgrou
 .sp td{height:25px;padding:0;text-align:center;font-size:17px;font-weight:700;border:1px solid #fff;white-space:nowrap}
 .sp tr.a td{background:#d3eadf}.sp tr.b td{background:#e7f5ee}
 .sp td.hl{background:#ffe27a!important}
-.sp td.nm{font-size:18px}
+.sp td.nm{font-size:18px}.sp tr.cut td{border-bottom:3px solid #333}
 .vl{position:absolute;width:30px;font:900 26px Georgia,serif}
 .vl div{position:absolute;top:50%;left:50%;text-align:center;white-space:nowrap}
 #nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;justify-content:center;gap:6px;padding:8px;background:#111;flex-wrap:wrap}
@@ -176,10 +176,10 @@ button.pressed{filter:brightness(.68) saturate(1.1);box-shadow:inset 0 3px 7px r
 <div class="news" id="news" style="display:none"><div class="nbox"><h2>News Flash</h2><div id="nlist"></div></div></div>
 <div style="text-align:center"><img data-i="sp" alt="Sponsors" style="max-width:96%"></div></section>
 <section id="p-schedule"><div class="hd"><img data-i="L" alt=""><div style="font:900 clamp(15px,4.2vw,30px)/1.2 Rockwell,'Courier New',Georgia,serif;text-align:center">Bayshore Billiards<br>Straight Pool League<br>Season <span id="snum">31</span></div><img data-i="C" alt=""></div>
-<div class="wrap"><div class="dv" id="dv-h"><button data-d="south">South Division</button><button data-d="north">North Division</button></div><div class="ban" id="ban"><i></i><b id="bant">South Division Schedule</b><i></i></div><div class="tabs" id="tabs"></div><div class="wkc" id="wkc"></div><div id="oth"></div><div style="color:var(--mut);font-size:13px;margin-top:12px;text-align:center">👆 Tap a player’s name to see their match results.</div><div style="text-align:center;margin-top:14px"><img data-i="sp" alt="Sponsors" style="max-width:100%"></div></div></section>
-<section id="p-standings"><div class="wrap" style="max-width:1134px"><div class="dv" id="dv-s"><button data-d="south">South Division</button><button data-d="north">North Division</button></div><div style="margin:10px 0"><a id="dl" download="standings.png"><button>Download PNG</button></a> <button id="rsbtn" style="background:#d4780f">Make Up List</button> <span style="color:var(--mut);font-size:12px">or press and hold the image to save it</span><div style="color:var(--mut);font-size:13px;margin-top:6px">👆 Tap a player’s name to see their match results.</div></div><div id="mkpbox2"></div><div style="position:relative"><img id="out" alt="Updated standings" style="width:100%;display:block"><div id="hot"></div></div></div></section>
-<section id="p-commish"><div class="wrap">
-<div class="dv" id="dv-c"><button data-d="south">South Division</button><button data-d="north">North Division</button></div>
+<div class="wrap"><div class="dv" id="dv-h"><button data-d="north">North Division</button><button data-d="south">South Division</button></div><div class="ban" id="ban"><i></i><b id="bant">South Division Schedule</b><i></i></div><div class="tabs" id="tabs"></div><div class="wkc" id="wkc"></div><div id="oth"></div><div style="color:var(--mut);font-size:13px;margin-top:12px;text-align:center">👆 Tap a player’s name to see their match results.</div><div style="text-align:center;margin-top:14px"><img data-i="sp" alt="Sponsors" style="max-width:100%"></div></div></section>
+<section id="p-standings"><div class="wrap" style="max-width:1600px"><div class="dv" id="dv-s"><button data-d="north">North Division</button><button data-d="south">South Division</button></div><div style="margin:10px 0"><a id="dl" download="standings.png"><button>Download PNG</button></a> <button id="rsbtn" style="background:#d4780f">Make Up List</button> <span style="color:var(--mut);font-size:12px">or press and hold the image to save it</span><div style="color:var(--mut);font-size:13px;margin-top:6px">👆 Tap a player’s name to see their match results.</div></div><div id="mkpbox2"></div><div style="position:relative"><img id="out" alt="Updated standings" style="width:100%;display:block"><div id="hot"></div></div></div></section>
+<section id="p-commish"><div class="wrap"><div id="clban" style="display:none;margin:14px 0 4px;padding:12px 16px;border-radius:10px;font-weight:700;font-size:16px;line-height:1.4;cursor:pointer"></div>
+<div class="dv" id="dv-c"><button data-d="north">North Division</button><button data-d="south">South Division</button></div>
 <div class="ctabs" id="ctabs"><button data-t="res">Match Results Entry</button><button data-t="tim">Match Time Scheduler</button><button data-t="han">Match Handicapping</button><button data-t="new">News Flash</button><button data-t="ply">Player Base Info</button><button data-t="bak">Backup</button><button data-t="nsn">Season Generator</button></div>
 <div class="cpane" data-t="res">
 <div class="sec">
@@ -285,7 +285,7 @@ const CFG={south:{hh:162,hdr:IMG.hdr,po:4,pc:"#b3141a",wc:"#1c4f9c"},north:{hh:1
 let S={south:{m:[],week:9,asof:"12/2/2026"},north:{m:[],week:9,asof:"12/2/2026"}};
 try{const x=JSON.parse(localStorage.getItem("bsp31d")||"null");if(x)S=x;else{const o=JSON.parse(localStorage.getItem("bsp31w9")||"null");if(o)S.south=o}}catch(e){}
 const save=()=>{let ok=false;try{localStorage.setItem("bsp31d",JSON.stringify(S));ok=true}catch(e){}try{window.__cloudSched&&window.__cloudSched()}catch(e){}return ok};
-let ds="south",dh="south",dc="south";
+let ds="north",dh="north",dc="north";
 function compute(d){
  const P=BASE[d].map(r=>{const o=(S[d].pl||{})[r.n]||{},z=!!r.xn,g=z?0:r.w+r.l,need=r.h*g,pts=r.p/100*need;return{...r,h:o.h!=null?o.h:r.h,lv:o.lv||r.lv,hl:o.h!=null?o.h+r.hl.replace(/^\d+/,""):r.hl,need,pts,inn:z?0:pts/r.bpi,bp:pts,bi:z?0:pts/r.bpi,on:100*g,op:r.ag/100*100*g}});
  const f=n=>P.find(p=>p.n===n);
@@ -303,16 +303,16 @@ function compute(d){
 function panel(P,d){const C=CFG[d];
  const mh=Math.max(...P.map(p=>p.mp)),mr=Math.max(...P.map(p=>p.hr));
  const ord=["1st","2nd","3rd"],rk=i=>i<3?ord[i]:(i+1)+"th";
- const rows=P.map((p,i)=>`<tr class="${i%2?"b":"a"}"><td>${rk(i)}</td><td>${p.lv}</td><td>${p.hl}</td><td class="nm" data-n="${p.n}">${p.n}${S[d].wd[p.n]?' <span style="font-size:13px">(forfeit)</span>':""}</td><td>${p.w}</td><td>${p.l}</td><td>${p.w+p.l}</td><td>${(rt(p.pts,p.need)*100).toFixed(1)}%</td><td>${bpiS(p).toFixed(3)}</td><td>${(rt(p.op,p.on)*100).toFixed(1)}%</td><td${mh>0&&p.mp===mh?' class="hl"':""}>${p.mp.toFixed(2)}%</td><td${mr>0&&p.hr===mr?' class="hl"':""} style="text-align:left;padding-left:5px">${p.hr}</td></tr>`).join("");
- const W=["70px","50px","95px","270px","55px","55px","80px","100px","85px","100px","100px","55px"];
+ const rows=P.map((p,i)=>`<tr class="${i%2?"b":"a"}${i==4&&P.length>5?" cut":""}"><td>${rk(i)}</td><td>${p.lv}</td><td>${p.hl}</td><td class="nm" data-n="${p.n}">${p.n}${S[d].wd[p.n]?' <span style="font-size:13px">(forfeit)</span>':""}</td><td>${p.w}</td><td>${p.l}</td><td>${p.w+p.l}</td><td>${(rt(p.pts,p.need)*100).toFixed(1)}%</td><td>${bpiS(p).toFixed(3)}</td><td>${(rt(p.op,p.on)*100).toFixed(1)}%</td><td${mh>0&&p.mp===mh?' class="hl"':""}>${p.mp.toFixed(2)}%</td><td${mr>0&&p.hr===mr?' class="hl"':""} style="text-align:left;padding-left:5px">${p.hr}</td></tr>`).join("");
+ const W=["70px","50px","95px","250px","55px","55px","80px","100px","85px","100px","100px","55px"];
  const hd=["Rank","Lvl.","Hcp.","Player Name","W","L","Games","Points %","B.P.I.","PTS. AGST %","Max H.R. %","High Run"];
  const top=P.reduce((a,p)=>p.hr>a.hr?p:a,P[0]),tp=P.reduce((a,p)=>p.mp>a.mp?p:a,P[0]);
  const H=22,R=25,n=P.length,tw=1074;
  const vl=(c,col,top,h,x,rot,t)=>`<div class="vl" style="left:${x}px;top:${top}px;height:${h}px;color:${col}"><div style="width:${h}px;transform:translate(-50%,-50%) rotate(${rot}deg)">${t}</div></div>`;
  const cell="border:1px solid #888;text-align:center;font-weight:900";
  return `<div class="sp ${d=="north"?"n":""}"><div style="height:5px;background:#333"></div>${SEASON.base?`<img src="${C.hdr}" style="width:1134px;height:${C.hh}px;display:block">`:`<div style="width:1134px;height:${C.hh}px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;box-sizing:border-box;background:#fff"><img src="${IMG.L}" style="height:${C.hh-34}px;max-width:290px;object-fit:contain"><div style="text-align:center;font:900 46px/1.1 Georgia,serif;color:#111">Bayshore Billiards<br>Straight Pool League<br><span style="font-size:34px">Season ${SEASON.num} · ${DN[d]} Division</span></div><img src="${IMG.R}" style="height:${C.hh-34}px;max-width:290px;object-fit:contain"></div>`}
- <div style="position:relative;padding:6px 30px 8px"><table><colgroup>${W.map(w=>`<col style="width:${w}">`).join("")}</colgroup><tr>${hd.map(h=>`<th>${h}</th>`).join("")}</tr>${rows}</table>
- ${vl(0,C.pc,6+H,C.po*R,0,-90,"Playoffs")}${vl(0,C.wc,6+H+5*R,(n-5)*R,1104,90,"Wild Card Pool")}</div>
+ <div style="position:relative;padding:6px 9px 8px 30px"><table><colgroup>${W.map(w=>`<col style="width:${w}">`).join("")}</colgroup><tr>${hd.map(h=>`<th>${h}</th>`).join("")}</tr>${rows}</table>
+ ${vl(0,C.pc,6+H,Math.min(5,n)*R,0,-90,"Playoffs")}${n>5?vl(0,C.wc,6+H+5*R,(n-5)*R,0,-90,"Wild Card Pool"):""}</div>
  <div style="display:flex;height:172px;margin:0 22px;border:1px solid #444"><img src="${IMG.logo}" style="width:176px;height:170px;display:block">
  <div style="flex:1;display:flex;flex-direction:column;border-left:2px solid #000"><div style="background:#000;color:#fff;font-weight:900;font-size:17px;text-align:center;padding:8px 0;border-bottom:1px solid #fff">McDaniel Electric Motor Repair High Run Awards</div>
  <div style="flex:1;display:flex;border-bottom:2px solid #000"><div style="width:100px;${cell};background:#ddd;display:flex;align-items:center;justify-content:center;font-size:12px">High Run</div><div style="flex:1;${cell};font:900 24px Georgia,serif;display:flex;align-items:center;justify-content:center">${top.n}</div><div style="width:150px;${cell};display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px">${top.hr}<span style="font-size:15px">Ball Run</span></div></div>
@@ -331,7 +331,7 @@ const setDv=(id,c)=>document.querySelectorAll("#"+id+" button").forEach(b=>b.cla
 const seq={};
 async function draw(d,img,dl){seq[img]=(seq[img]||0)+1;const k=seq[img],im=$(img);im.style.opacity=.4;
  const st=document.createElement("div");st.style.cssText="position:absolute;left:-12000px;top:0";st.innerHTML=panel(compute(d),d);document.body.appendChild(st);if(img=="out")setHot(st);
- try{const c=await html2canvas(st.firstChild,{scale:1.5,backgroundColor:"#fff"});if(k===seq[img]){const u=c.toDataURL("image/png");im.src=u;if(dl)$(dl).href=u;if(img=="out")$("hot").innerHTML=window.hotHTML||""}}catch(e){}
+ try{const c=await html2canvas(st.firstChild,{scale:2.5,backgroundColor:"#fff"});if(k===seq[img]){const u=c.toDataURL("image/png");im.src=u;if(dl)$(dl).href=u;if(img=="out")$("hot").innerHTML=window.hotHTML||""}}catch(e){}
  st.remove();if(k===seq[img])im.style.opacity=1}
 const refresh=()=>{};
 function drawStd(){setDv("dv-s",ds);$("dl").download=ds+"_standings.png";draw(ds,"out","dl")}
@@ -569,7 +569,7 @@ function setHot(st){const pn=st.firstChild,pr=pn.getBoundingClientRect(),h=[];
 function openPlayer(n,dv){const d=dv||ds,b=BASE[d].find(x=>x.n==n);if(!b)return;const P=compute(d),p=P.find(x=>x.n==n),rk=P.indexOf(p)+1;
  const mine=(L)=>L.filter(m=>m.a==n||m.b==n);
  const line=(m,tag)=>{const me=m.a==n,opp=me?m.b:m.a,pt=me?m.sa:m.sb,op=me?m.sb:m.sa,bpi=me?m.ba:m.bb,hr=me?m.ra:m.rb,won=(m.win==="a")==me;
-  return`<div class="pmr"><b>${m.wk?"Week "+m.wk:"Makeup"}</b> · vs ${opp} · <span class="${won?"pw":"pl"}">${won?"W":"L"}</span> ${pt}–${op}<small>BPI ${bpi} · High run ${hr}${tag?" · "+tag:" · entered "+(m.dt||"—")+(m.ud?" · updated "+m.ud:"")}</small></div>`};
+  return`<div class="pmr"><b>${m.wk?"Week "+m.wk:"Makeup"}</b> · vs ${opp} · <span class="${won?"pw":"pl"}">${won?"W":"L"}</span> ${pt}–${op}<small>BPI ${isFinite(+bpi)?(+bpi).toFixed(3):bpi} · High run ${hr}${tag?" · "+tag:""}</small></div>`};
  const sv=mine(S[d].m).sort((x,y)=>(x.wk||99)-(y.wk||99)),pd=mine(S[d].p).sort((x,y)=>x.wk-y.wk);
  $("pmt").textContent=n+(S[d].wd[n]?" (forfeit)":"");
  $("pmb").innerHTML=`<div style="color:var(--mut);font-size:13px">${DN[d]} Division · Rank ${rk} · Level ${p.lv} · Base hcp ${p.h}${S[d].wd[n]?" · Withdrawn "+S[d].wd[n].dt:""}</div>
@@ -1079,11 +1079,14 @@ function seedMk(){if(S.seedMk||S.season||!SEASON.base)return;
  S.seedMk=1;save()}
 applySeason();mkMig();seedMk();initT();initH();initC();renderN();route();window.__ready=1;if(ct0=="nsn")renderNS();
 // ---------- Cloud sync (Netlify Blobs) ----------
+// Sync key switch: false = anyone using the site can save changes (no key). Set to true to bring the key back
+// (also set NEED_KEY=true in netlify/functions/league.mjs; the key is LEAGUE_KEY in Netlify).
+const NEED_KEY=false;
 (()=>{
 const API="/api/league",P=["core","news"],js=JSON.stringify,cp=o=>JSON.parse(js(o));
 let st={};try{st=JSON.parse(localStorage.getItem("bsp31cloud")||"{}")}catch(e){}
 const C={avail:null,key:"",etag:st.etag||{},base:st.base||{},busy:false,again:false,timer:null,pend:false,asked:false,stale:false,sj:js(S.season),msg:"",bad:false,last:""};
-try{C.key=localStorage.getItem("bsp31ck")||""}catch(e){}
+try{C.key=NEED_KEY?(localStorage.getItem("bsp31ck")||""):"open"}catch(e){C.key=NEED_KEY?"":"open"}
 const persist=()=>{try{localStorage.setItem("bsp31cloud",js({etag:C.etag,base:C.base}))}catch(e){try{localStorage.removeItem("bsp31cloud")}catch(x){}}};
 const get=p=>{if(p=="news")return cp({news:S.news||[]});const{news,...c}=S;return cp(c)};
 const set=(p,d)=>{if(p=="news")S.news=d.news||[];else{const n=S.news||[];S=Object.assign({},d,{news:n})}};
@@ -1096,7 +1099,7 @@ function m3(b,m,t){
  if(Array.isArray(m)&&Array.isArray(t)){const B=(Array.isArray(b)?b:[]).map(js),M=m.map(js),T=t.map(js),del=B.filter(x=>!M.includes(x)),add=M.filter(x=>!B.includes(x));
   const out=T.filter(x=>!del.includes(x));add.forEach(x=>{if(!out.includes(x))out.push(x)});return out.map(x=>JSON.parse(x))}
  return m}
-async function api(method,qs,body){const h={"content-type":"application/json"};if(C.key)h["x-league-key"]=C.key;
+async function api(method,qs,body){const h={"content-type":"application/json"};if(NEED_KEY&&C.key)h["x-league-key"]=C.key;
  const r=await fetch(API+qs,{method,headers:h,body:body?js(body):undefined,cache:"no-store"});let j=null;try{j=await r.json()}catch(e){}return{s:r.status,j}}
 const tm=()=>new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 function status(){const el=document.getElementById("clst");if(!el)return;let t,ok=false;
@@ -1106,7 +1109,7 @@ function status(){const el=document.getElementById("clst");if(!el)return;let t,o
  else if(!C.key)t="Viewing the shared league data (read-only). Enter the sync key to make changes.";
  else if(C.pend)t="⚠ The cloud already has data. Choose Load Cloud Data Here or Upload This Device’s Data.";
  else{t="✔ Synced"+(C.last?" at "+C.last:"");ok=true}
- el.textContent=t;el.className="pill"+(ok?" ok":"");const a=document.getElementById("clacts");if(a)a.style.display=C.avail&&C.key?"":"none"}
+ el.textContent=t;el.className="pill"+(ok?" ok":"");const bn=document.getElementById("clban");if(bn){let w="";if(C.avail===false)w="⚠ Changes made on this device are NOT being shared. The cloud can’t be reached from here, so everything stays on this device only.";else if(C.avail&&NEED_KEY&&(!C.key||C.bad))w="⚠ Changes made on this device are NOT being shared, and they’ll be replaced by the shared data. Tap here, then enter the sync key under Cloud Sync.";else if(C.avail&&C.pend)w="⚠ This device hasn’t been linked to the shared data yet. Tap here and choose Load Cloud Data Here or Upload This Device’s Data.";else if(C.avail&&C.msg)w=C.msg;bn.textContent=w;bn.style.display=w?"block":"none";bn.style.background=ok?"#e3f4ea":"#fde8e6";bn.style.color=ok?"#1f6b3c":"#8a1c12";bn.style.border="2px solid "+(ok?"#1f8a4c":"#d0432f");bn.onclick=()=>{const b=document.querySelector('#ctabs button[data-t="bak"]');if(b)b.click();setTimeout(()=>{const k=document.getElementById("clkey");if(k)k.scrollIntoView({block:"center"})},150)}}const a=document.getElementById("clacts");if(a)a.style.display=C.avail&&C.key?"":"none"}
 function rerender(){const a=document.activeElement;
  if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest&&a.closest("#p-commish")){C.stale=true;return}
  C.stale=false;const tw=$("tw").value,hw=$("hw").value,sj=js(S.season);
@@ -1120,7 +1123,7 @@ async function put(p){
   if(r.s==200&&r.j&&r.j.etag){C.etag[p]=r.j.etag;C.base[p]=mine;persist();return true}
   if(r.s==409&&r.j){const th=r.j.data;if(th===null){C.etag[p]=null;C.base[p]=null;continue}
    set(p,m3(C.base[p],mine,th));C.base[p]=cp(th);C.etag[p]=r.j.etag;raw();persist();C.dirty=true;continue}
-  if(r.s==401){C.msg="⚠ The sync key isn’t right, so changes are not being shared.";C.bad=true;return false}
+  if(r.s==401){C.msg=NEED_KEY?"⚠ The sync key isn’t right, so changes are not being shared.":"⚠ The cloud is still asking for a sync key, so changes are not being shared. Upload the new league.mjs function file to GitHub.";C.bad=true;return false}
   throw new Error("save failed ("+r.s+")")}
  return false}
 const pushAll=async()=>{for(const p of P){if(!await put(p))return false}C.last=tm();return true};
@@ -1130,11 +1133,11 @@ async function pull(){
   if(!r||r.s!=200||!r.j||!r.j.core){C.avail=false;status();return}
   C.avail=true;C.msg="";let changed=false;C.dirty=false;
   for(const p of P){const x=r.j[p];if(!x)continue;const mine=get(p),b=C.base[p];
-   if(x.data===null&&!x.fresh){continue}                                   // nothing in the cloud yet for this part
+   if(x.data===null&&!x.fresh){if(C.base[p]!=null){C.base[p]=null;C.etag[p]=null;persist()}continue}                                   // nothing in the cloud yet for this part
    if(x.fresh){if(!C.key&&b!=null&&js(mine)!==js(b)){set(p,cp(b));changed=true}continue}
    const th=x.data;
    if(!C.key){set(p,th);C.base[p]=cp(th);C.etag[p]=x.etag;changed=true;continue}
-   if(b==null){if(js(mine)===js(th)){C.base[p]=cp(th);C.etag[p]=x.etag}else C.pend=true;continue}
+   if(b==null){if(js(mine)===js(th)){C.base[p]=cp(th);C.etag[p]=x.etag}else if(!NEED_KEY){set(p,th);C.base[p]=cp(th);C.etag[p]=x.etag;changed=true}else C.pend=true;continue}
    if(js(mine)===js(b)){set(p,th);C.base[p]=cp(th);C.etag[p]=x.etag;changed=true}
    else{set(p,m3(b,mine,th));C.base[p]=cp(th);C.etag[p]=x.etag;changed=true}}
   if(changed){raw();persist()}
@@ -1155,7 +1158,7 @@ async function forceUp(){for(const p of P){let r=await api("GET","?core=&news=")
    C.msg="⚠ Upload failed ("+w.s+").";status();return}}
  C.pend=false;C.msg="";C.last=tm();persist();status()}
 window.__cloudSched=()=>{if(!C.avail||!C.key||C.pend)return;clearTimeout(C.timer);C.timer=setTimeout(()=>{if(C.busy){C.again=true;return}pull()},1500)};
-function wire(){const k=document.getElementById("clkey");if(!k)return;k.value=C.key;
+function wire(){const k=document.getElementById("clkey");if(!k)return;if(!NEED_KEY){const r=k.closest(".btns");if(r)r.style.display="none"}k.value=NEED_KEY?C.key:"";
  document.getElementById("clsave").onclick=()=>{C.key=k.value.trim();try{localStorage.setItem("bsp31ck",C.key)}catch(e){}C.pend=false;C.asked=false;C.bad=false;C.msg="";status();pull()};
  document.getElementById("clnow").onclick=()=>{C.msg="";pull()};
  document.getElementById("cldown").onclick=async()=>{if(await askC("Replace this device’s data with the cloud copy?"))forceLoad()};

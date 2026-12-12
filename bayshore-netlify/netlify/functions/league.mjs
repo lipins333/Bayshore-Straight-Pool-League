@@ -1,7 +1,12 @@
 // Shared storage for the Bayshore Straight Pool League site, using Netlify Blobs.
 // GET  /api/league?core=<etag>&news=<etag>  -> anyone can read (the website itself)
-// PUT  /api/league?part=core|news           -> needs the x-league-key header (set LEAGUE_KEY in Netlify)
+// PUT  /api/league?part=core|news           -> anyone can save while NEED_KEY is false
 import { getStore } from "@netlify/blobs";
+
+// Sync key switch. false = no key needed to save changes.
+// To bring the key back: set this to true here AND NEED_KEY=true in public/index.html
+// (the key itself is the LEAGUE_KEY environment variable in Netlify).
+const NEED_KEY = false;
 
 const PARTS = ["core", "news"];
 const json = (o, status = 200) =>
@@ -31,7 +36,7 @@ export default async (req) => {
     const part = url.searchParams.get("part");
     if (!PARTS.includes(part)) return json({ error: "unknown part" }, 400);
     const key = process.env.LEAGUE_KEY;
-    if (!key || req.headers.get("x-league-key") !== key) return json({ error: "unauthorized" }, 401);
+    if (NEED_KEY && (!key || req.headers.get("x-league-key") !== key)) return json({ error: "unauthorized" }, 401);
     let body;
     try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
     if (!body || typeof body.data !== "object" || body.data === null) return json({ error: "no data" }, 400);
