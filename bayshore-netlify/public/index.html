@@ -235,7 +235,7 @@ button.pressed{filter:brightness(.68) saturate(1.1);box-shadow:inset 0 3px 7px r
 </div>
 <div class="cpane" data-t="han">
 <div class="sec" id="hcard"><div class="btns" style="justify-content:space-between;align-items:center"><h1>Match Handicapping</h1><span class="pill" id="hst"></span></div>
-<div class="row"><div><label>WEEK</label><select id="hw"></select></div><div style="color:var(--mut);font-size:12px;padding-top:8px">The player with the higher BPI plays to their base handicap (capped by level: Open 175, A 150, B 125, C 100, D 75). The other player’s goal = that handicap ÷ higher BPI × their own BPI, and the extra balls make up the rest on the iPad. If the higher-BPI player has an Added Base HCP (+N), N is added to both players’ iPad numbers so the iPad goal is the same for both. Every number can be overwritten.</div></div>
+<div class="row"><div><label>WEEK</label><select id="hw"></select></div><div style="color:var(--mut);font-size:12px;padding-top:8px">The player with the higher BPI plays to their base handicap (capped by level: Open 175, A 150, B 125, C 100, D 75). The other player’s goal = that handicap ÷ higher BPI × their own BPI, and the extra balls make up the rest on the iPad. If the higher-BPI player has an Added Base HCP (+N), N is added to both players’ iPad numbers so the iPad goal is the same for both. The weaker player’s goal is never less than half of the stronger player’s goal. Every number can be overwritten.</div></div>
 <div id="hlist"></div>
 <div class="btns" style="margin-top:12px"><button id="hpub" class="b2">Publish Handicaps</button><button id="hedit" style="background:#1f8a4c">Edit Handicaps</button><button id="hcan" class="cn">Cancel</button><button id="hsimg" class="b2">Generate Schedule Image</button><button id="hre" class="ghost" style="display:none">Recalculate</button><button id="hun" style="background:#6b7f95;display:none">Cancel Published Handicaps</button></div></div>
 <div id="himgbox"></div>
@@ -554,7 +554,7 @@ const hpc=()=>({south:compute("south"),north:compute("north")});
 // The higher player's Added Base HCP (+N) goes on top of both players' iPad numbers so the iPad goal is the same for both.
 const hcalc=(PC,d,A,B)=>{const P=PC[d],a=P.find(p=>p.n==A),b=P.find(p=>p.n==B);if(!a||!b)return{g:0,pa:0,pb:0,s:"pb"};
  const aHi=bpiOf(a)>=bpiOf(b),hi=aHi?a:b,lo=aHi?b:a,base=Math.min(hi.h,Math.max(HCAP[a.lv]||75,HCAP[b.lv]||75)),ad=hi.ad||0;
- let lg=Math.round(base/bpiOf(hi)*bpiOf(lo));lg=Math.max(1,Math.min(lg,base,HCAP[lo.lv]||75));const g=base+ad,lp=g-lg;
+ let lg=Math.round(base/bpiOf(hi)*bpiOf(lo));lg=Math.max(Math.ceil(base/2),Math.min(lg,base,HCAP[lo.lv]||75));const g=base+ad,lp=g-lg;
  return{g,pa:aHi?ad:lp,pb:aHi?lp:ad,s:aHi?"pb":"pa"}};
 const hget=(w,m,PC)=>(S.h.draft[w]||{})[m.k]||(S.h.pub[w]||{})[m.k]||hcalc(PC,m.d,m.A,m.B);
 const hlocked=w=>!hed[w];
