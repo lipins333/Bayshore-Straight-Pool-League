@@ -321,7 +321,7 @@ function spFit(st){const t=st.querySelector(".sp table");if(!t)return;const box=
 function panel(P,d){const C=CFG[d];
  const mh=Math.max(...P.map(p=>p.mp)),mr=Math.max(...P.map(p=>p.hr)),top=hrBest(P,"hr","hrk"),tp=hrBest(P,"mp","mpk");
  const ord=["1st","2nd","3rd"],rk=i=>i<3?ord[i]:(i+1)+"th";
- const rows=P.map((p,i)=>`<tr class="${i%2?"b":"a"}${i==4&&P.length>5?" cut":""}"><td>${rk(i)}</td><td>${p.lv}</td><td>${p.hl}</td><td class="nm" data-n="${p.n}">${p.n}${S[d].wd[p.n]?' <span style="font-size:13px">(forfeit)</span>':""}</td><td>${p.w}</td><td>${p.l}</td><td>${p.w+p.l}</td><td>${(rt(p.pts,p.need)*100).toFixed(1)}%</td><td>${bpiS(p).toFixed(3)}</td><td>${(rt(p.op,p.on)*100).toFixed(1)}%</td><td${mh>0&&p===tp?' class="hl"':""}>${p.mp.toFixed(2)}%</td><td${mr>0&&p===top?' class="hl"':""} style="text-align:left;padding-left:5px">${p.hr}</td></tr>`).join("");
+ const rows=P.map((p,i)=>`<tr class="${i%2?"b":"a"}${i==4&&P.length>5?" cut":""}"><td>${rk(i)}</td><td>${p.lv}</td><td>${p.hl}</td><td class="nm" data-n="${p.n}">${p.n}${S[d].wd[p.n]?' <span style="font-size:13px">(forfeit)</span>':""}</td><td>${p.w}</td><td>${p.l}</td><td>${p.w+p.l}</td><td>${(rt(p.pts,p.need)*100).toFixed(1)}%</td><td>${bpiS(p).toFixed(3)}</td><td>${(rt(p.op,p.on)*100).toFixed(1)}%</td><td${mh>0&&p===tp?' class="hl"':""}>${p.mp.toFixed(2)}%</td><td${mr>0&&p===top?' class="hl"':""} style="text-align:center">${p.hr}</td></tr>`).join("");
  const W=["70px","50px","95px","238px","55px","55px","80px","100px","85px","100px","100px","55px"];
  const hd=["Rank","Lvl.","Hcp.","Player Name","W","L","Games","Points %","B.P.I.","PTS. AGST %","Max H.R. %","High Run"];
   const H=22,R=25,n=P.length,tw=1074;
