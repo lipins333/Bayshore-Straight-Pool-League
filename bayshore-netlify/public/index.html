@@ -66,7 +66,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #pllist .m{padding:2px 0;gap:6px;font-size:15px}#pllist .m b{font-size:15px}#pllist .bt{gap:4px}#pllist input,#pllist select{padding:3px 6px;font-size:13px;border-radius:5px}#pllist .bt input{width:72px}#pllist .bt select{width:84px}
 .hrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;font-size:14px}.hrow>span:last-child{text-align:right}.hrow>i{font-style:normal;font-weight:900;text-align:center;font-size:15px}
 .hm{padding:7px 0;border-top:1px solid var(--bd)}.hin{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:5px;font-size:12px;color:var(--mut);font-weight:700}
-.hin label{display:inline-flex;align-items:center;gap:5px;margin:0}.hin input{width:62px;padding:3px 6px;font-size:13px}
+.hin label{display:inline-flex;align-items:center;gap:5px;margin:0}.hin input[type=number]{-moz-appearance:textfield;appearance:textfield}.hin input[type=number]::-webkit-inner-spin-button,.hin input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.hin input{width:62px;padding:3px 6px;font-size:13px}
 .hcb{display:inline-block;background:#1f8a4c;color:#fff;border-radius:4px;padding:0 5px;font-size:12px;margin-left:5px;font-weight:900}
 .sec{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px 12px;margin:14px 0}
 .sec h1{margin:0 0 2px}.sec>.btns:first-child{margin-bottom:2px}
@@ -234,7 +235,7 @@ button.pressed{filter:brightness(.68) saturate(1.1);box-shadow:inset 0 3px 7px r
 </div>
 <div class="cpane" data-t="han">
 <div class="sec" id="hcard"><div class="btns" style="justify-content:space-between;align-items:center"><h1>Match Handicapping</h1><span class="pill" id="hst"></span></div>
-<div class="row"><div><label>WEEK</label><select id="hw"></select></div><div style="color:var(--mut);font-size:12px;padding-top:8px">Strength blends each player’s current BPI (65%) with their base handicap (35%). The weaker player (by that blend) is given handicap = (goal ÷ stronger player’s BPI) × weaker player’s BPI, and the extra balls make up the rest of the goal; players of nearly equal strength are treated as even. Match goal = stronger player’s base handicap, capped by level (Open 175, A 150, B 125, C 100, D 75). Every number can be overwritten.</div></div>
+<div class="row"><div><label>WEEK</label><select id="hw"></select></div><div style="color:var(--mut);font-size:12px;padding-top:8px">The player with the higher BPI plays to their base handicap (capped by level: Open 175, A 150, B 125, C 100, D 75). The other player’s goal = that handicap ÷ higher BPI × their own BPI, and the extra balls make up the rest on the iPad. If the higher-BPI player has an Added Base HCP (+N), N is added to both players’ iPad numbers so the iPad goal is the same for both. Every number can be overwritten.</div></div>
 <div id="hlist"></div>
 <div class="btns" style="margin-top:12px"><button id="hpub" class="b2">Publish Handicaps</button><button id="hedit" style="background:#1f8a4c">Edit Handicaps</button><button id="hcan" class="cn">Cancel</button><button id="hsimg" class="b2">Generate Schedule Image</button><button id="hre" class="ghost" style="display:none">Recalculate</button><button id="hun" style="background:#6b7f95;display:none">Cancel Published Handicaps</button></div></div>
 <div id="himgbox"></div>
@@ -300,12 +301,13 @@ try{const x=JSON.parse(localStorage.getItem("bsp31d")||"null");if(x)S=x;else{con
 const save=()=>{let ok=false;try{localStorage.setItem("bsp31d",JSON.stringify(S));ok=true}catch(e){}try{window.__cloudSched&&window.__cloudSched()}catch(e){}return ok};
 let ds="north",dh="north",dc="north";
 // When a score was entered: entry date, then the order it was saved in. Used to break high run ties (earlier wins).
+const adOf=r=>{const m=/\(\+(\d+)\)/.exec(r.hl||"");return m?+m[1]:0};
 const entK=(m,i)=>{let t=NaN;for(const v of[m.idt,m.sv,m.dt]){if(v&&/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v)){t=new Date(v).getTime();break}}if(!(t>0))t=typeof wkDate=="function"&&m.wk?wkDate(m.wk).getTime():0;return t+i};
 const rsFF=(d,r)=>{const W=S[d].wd||{};if(!W[r.a]&&!W[r.b])return null;if(S[d].m.some(m=>same(m,r.wk,r.a,r.b))||(S[d].p||[]).some(m=>same(m,r.wk,r.a,r.b)))return null;
  return W[r.a]&&W[r.b]?{w:null,l:[r.a,r.b]}:W[r.a]?{w:r.b,l:[r.a]}:{w:r.a,l:[r.b]}};
 const hrBest=(P,f,k)=>P.reduce((a,p)=>p[f]>a[f]||(p[f]==a[f]&&p[k]<a[k])?p:a,P[0]);
 function compute(d){
- const P=BASE[d].map(r=>{const o=(S[d].pl||{})[r.n]||{},z=!!r.xn,g=z?0:r.w+r.l,need=r.h*g,pts=r.p/100*need;return{...r,h:o.h!=null?o.h:r.h,lv:o.lv||r.lv,hl:o.h!=null?o.h+r.hl.replace(/^\d+/,""):r.hl,need,pts,inn:z?0:pts/r.bpi,bp:pts,bi:z?0:pts/r.bpi,on:100*g,op:r.ag/100*100*g,hrk:-1e15,mpk:-1e15}});
+ const P=BASE[d].map(r=>{const o=(S[d].pl||{})[r.n]||{},z=!!r.xn,g=z?0:r.w+r.l,need=r.h*g,pts=r.p/100*need;const h0=o.h!=null?o.h:r.h,ad=o.ad!=null?+o.ad||0:adOf(r);return{...r,h:h0,ad,lv:o.lv||r.lv,hl:h0+(ad?" (+"+ad+")":""),need,pts,inn:z?0:pts/r.bpi,bp:pts,bi:z?0:pts/r.bpi,on:100*g,op:r.ag/100*100*g,hrk:-1e15,mpk:-1e15}});
  const f=n=>P.find(p=>p.n===n);
  const tw=!S.season&&TOTW[d];S[d].m.forEach((m,mi)=>{if(tw&&(m.wk?m.wk<=tw:1))return;const ek=entK(m,mi);[["a","b"],["b","a"]].forEach(([s,o])=>{
   const p=f(m[s==="a"?"a":"b"]);const sc=m["s"+s],nd=m["n"+s],osc=m["s"+o],ond=m["n"+o];
@@ -470,9 +472,9 @@ const fmtT=t=>/[a-z]/i.test(t)?t:t+" pm";
 const tmH=(d,A,B)=>{const p=S.t.pub[cw],x=p&&p[tkey(d,A,B)],v=x&&!tskip(d,cw,A,B)?teff(x):"";return v?`<br><span class="tm">${fmtT(v)}</span>`:""};
 let tedit={};const tlocked=w=>!!S.t.pub[w]&&!S.t.draft[w]&&!tedit[w];
 const tmx=k=>{const v=S.t&&S.t.max&&S.t.max[k];return Number.isFinite(v)?v:9};
-function tcount(){const w=+$("tw").value,c={"6:30":0,"9:00":0};let miss=0;$("tmx630").textContent=tmx("6:30");$("tmx900").textContent=tmx("9:00");
- tmatches(w).forEach(m=>{const v=tslot(teff(tget(w,m)));if(v)c[v]++;else miss++});
- $("tcnt").textContent="6:30 slot (anything before 9:00) → "+c["6:30"]+" of "+tmx("6:30")+" · 9:00 slot → "+c["9:00"]+" of "+tmx("9:00")+(miss?" · "+miss+" without a time":"");
+function tcount(){const w=+$("tw").value,c={"6:30":0,"9:00":0};let miss=0,alt=0;$("tmx630").textContent=tmx("6:30");$("tmx900").textContent=tmx("9:00");
+ tmatches(w).forEach(m=>{const e=teff(tget(w,m)),v=tslot(e);if(v)c[v]++;else if(e)alt++;else miss++});
+ $("tcnt").textContent="6:30 slot (anything before 9:00) → "+c["6:30"]+" of "+tmx("6:30")+" · 9:00 slot → "+c["9:00"]+" of "+tmx("9:00")+(alt?" · "+alt+" on another day (Alt Day section)":"")+(miss?" · "+miss+" without a time":"");
  const bad=Object.keys(c).filter(k=>c[k]>tmx(k));
  $("twarn").innerHTML=bad.map(k=>`<div class="warn">⚠ Too many matches have been scheduled for the ${k} time slot (${c[k]} scheduled, maximum ${tmx(k)}).</div>`).join("");
  const pub=!!S.t.pub[w],dr=!!S.t.draft[w];$("tst").textContent=dr&&pub?"Unpublished changes":pub?"Published "+(S.t.pubd[w]||""):"Not published";$("tst").className="pill"+(pub&&!dr?" ok":"");
@@ -538,27 +540,27 @@ const askMu=(A,B)=>new Promise(res=>{$("mumsg").textContent="Who caused the canc
 const askC=msg=>new Promise(res=>{$("cmsg").textContent=msg;$("cmodal").style.display="flex";const f=v=>{$("cmodal").style.display="none";res(v)};$("cyes").onclick=()=>f(true);$("cno").onclick=()=>f(false)});
 function plStat(){const dr=!!S[dc].pld;$("plst").textContent=dr?"Unpublished changes":"Published";$("plst").className="pill"+(dr?"":" ok");$("plpub").style.display=$("plcan").style.display=dr?"":"none"}
 function renderPL(){const d=dc,pl=S[d].pld||S[d].pl;$("pllbl").textContent=DN[d].toUpperCase()+" DIVISION PLAYERS";
- const hd='<div class="m" style="border:0;color:var(--mut);font-size:12px;font-weight:700"><span style="flex:1">PLAYER</span><span class="bt"><span style="width:72px">BASE HCP</span><span style="width:84px">LEVEL</span></span></div>';const rows=BASE[d].map((r,i)=>{const o=pl[r.n]||{},h=o.h!=null?o.h:r.h,lv=o.lv||r.lv;
-  return`<div class="m"><span style="flex:1;min-width:0"><b>${r.n}</b>${S[d].wd[r.n]?` <span class="wdt">Withdrawn</span><button class="wb c" onclick="wcancel(${i})">Cancel Withdrawal</button>`:`<button class="wb" onclick="wdraw(${i})">Withdraw</button>`}</span><span class="bt"><input type="number" inputmode="numeric" min="1" value="${h}" onchange="plh(${i},this.value)"><select onchange="plv(${i},this.value)">${LV.map(l=>`<option${l==lv?" selected":""}>${l}</option>`).join("")}</select></span></div>`});const half=Math.ceil(rows.length/2);$("pllist").innerHTML="<div>"+hd+rows.slice(0,half).join("")+'</div><div class="c2">'+hd+rows.slice(half).join("")+"</div>";plStat()}
-const plset=(i,k,v)=>{const r=BASE[dc][i];if(!S[dc].pld)S[dc].pld=JSON.parse(JSON.stringify(S[dc].pl));const pl=S[dc].pld,o=pl[r.n]||{h:r.h,lv:r.lv};o[k]=v;pl[r.n]=o;save();plStat()};
-window.plh=(i,v)=>{v=+v;if(!(v>0)){renderPL();return}plset(i,"h",v)};window.plv=(i,v)=>plset(i,"lv",v);
+ const hd='<div class="m" style="border:0;color:var(--mut);font-size:12px;font-weight:700"><span style="flex:1">PLAYER</span><span class="bt"><span style="width:72px">BASE HCP</span><span style="width:72px">ADDED BASE HCP</span><span style="width:84px">LEVEL</span></span></div>';const rows=BASE[d].map((r,i)=>{const o=pl[r.n]||{},h=o.h!=null?o.h:r.h,lv=o.lv||r.lv,ad=o.ad!=null?+o.ad||0:adOf(r);
+  return`<div class="m"><span style="flex:1;min-width:0"><b>${r.n}</b>${S[d].wd[r.n]?` <span class="wdt">Withdrawn</span><button class="wb c" onclick="wcancel(${i})">Cancel Withdrawal</button>`:`<button class="wb" onclick="wdraw(${i})">Withdraw</button>`}</span><span class="bt"><input type="number" inputmode="numeric" min="1" value="${h}" onchange="plh(${i},this.value)"><input type="number" inputmode="numeric" min="0" value="${ad}" title="Added base handicap (the number in parentheses)" onchange="pla(${i},this.value)"><select onchange="plv(${i},this.value)">${LV.map(l=>`<option${l==lv?" selected":""}>${l}</option>`).join("")}</select></span></div>`});const half=Math.ceil(rows.length/2);$("pllist").innerHTML="<div>"+hd+rows.slice(0,half).join("")+'</div><div class="c2">'+hd+rows.slice(half).join("")+"</div>";plStat()}
+const plset=(i,k,v)=>{const r=BASE[dc][i];if(!S[dc].pld)S[dc].pld=JSON.parse(JSON.stringify(S[dc].pl));const pl=S[dc].pld,o=pl[r.n]||{h:r.h,lv:r.lv,ad:adOf(r)};o[k]=v;pl[r.n]=o;save();plStat()};
+window.plh=(i,v)=>{v=+v;if(!(v>0)){renderPL();return}plset(i,"h",v)};window.plv=(i,v)=>plset(i,"lv",v);window.pla=(i,v)=>{v=Math.round(+v);if(!(v>=0)){renderPL();return}plset(i,"ad",v)};
 $("plpub").onclick=()=>{if(!S[dc].pld)return;S[dc].pl=S[dc].pld;S[dc].pld=null;save();ui();stat("✔ Player changes published to the standings",1)};
 $("plcan").onclick=()=>{S[dc].pld=null;save();renderPL()};
 $("plreset").onclick=async()=>{if(!await askC("Reset all "+DN[dc]+" base handicaps and levels to the original standings values? You will still need to press Publish Player Changes."))return;S[dc].pld={};save();renderPL()};
 const HW=[9,10,11,12,13,14,15,16,17],HCAP={Open:175,"A+":150,A:150,"A-":150,"B+":125,B:125,"B-":125,"C+":100,C:100,"C-":100},HK=.7,HP=1.5,HB=.65,HMIN=2;
 let hed={};
 const hpc=()=>({south:compute("south"),north:compute("north")});
+// Higher BPI player plays to their base handicap (capped by level); lower BPI player's goal = that ÷ higher BPI × lower BPI.
+// The higher player's Added Base HCP (+N) goes on top of both players' iPad numbers so the iPad goal is the same for both.
 const hcalc=(PC,d,A,B)=>{const P=PC[d],a=P.find(p=>p.n==A),b=P.find(p=>p.n==B);if(!a||!b)return{g:0,pa:0,pb:0,s:"pb"};
- const x=HB*Math.log(bpiOf(a)/bpiOf(b))+(1-HB)*Math.log(a.h/b.h),st=x>=0?a:b;
- const g=Math.min(st.h,Math.max(HCAP[a.lv]||75,HCAP[b.lv]||75));
- const even=Math.round(HK*g*(1-Math.exp(-HP*Math.abs(x))))<HMIN;
- let p=even?0:Math.round(g-(g/bpiOf(st))*bpiOf(st===a?b:a));p=Math.max(0,Math.min(p,g-1));if(p<HMIN)p=0;
- return{g,pa:x<0?p:0,pb:x>=0?p:0,s:x<0?"pa":"pb"}};
+ const aHi=bpiOf(a)>=bpiOf(b),hi=aHi?a:b,lo=aHi?b:a,base=Math.min(hi.h,Math.max(HCAP[a.lv]||75,HCAP[b.lv]||75)),ad=hi.ad||0;
+ let lg=Math.round(base/bpiOf(hi)*bpiOf(lo));lg=Math.max(1,Math.min(lg,base,HCAP[lo.lv]||75));const g=base+ad,lp=g-lg;
+ return{g,pa:aHi?ad:lp,pb:aHi?lp:ad,s:aHi?"pb":"pa"}};
 const hget=(w,m,PC)=>(S.h.draft[w]||{})[m.k]||(S.h.pub[w]||{})[m.k]||hcalc(PC,m.d,m.A,m.B);
 const hlocked=w=>!hed[w];
 const hshort=n=>{const p=n.split(" ");return p[0][0]+". "+p.slice(1).join(" ")};
-const hline=x=>`${x.g-x.pa}${x.pa?` (+${x.pa})`:""} vs ${x.g-x.pb}${x.pb?` (+${x.pb})`:""}${!x.pa&&!x.pb?'<br><small class="dm">even match</small>':""}`;
-const hside=(x,c)=>x.pa?"pa":x.pb?"pb":(c.s||"pb");
+const hline=x=>`${x.g-x.pa}${x.pa?` (+${x.pa})`:""} vs ${x.g-x.pb}${x.pb?` (+${x.pb})`:""}${x.pa==x.pb?'<br><small class="dm">even match</small>':""}`;
+const hside=(x,c)=>x.pa>x.pb?"pa":x.pb>x.pa?"pb":(c.s||"pb");
 const hsame=(x,c)=>x.g==c.g&&x.pa==c.pa&&x.pb==c.pb;
 function hstat(w){const L=hlocked(w),pub=!!S.h.pub[w],dr=!!S.h.draft[w];
  $("hst").textContent=dr?(pub?"Unpublished changes":"Draft · not published"):pub?"Published "+(S.h.pubd[w]||""):"Not published";$("hst").className="pill"+(pub&&!dr?" ok":"");
@@ -573,7 +575,7 @@ function renderH(){const w=+$("hw").value,PC=hpc(),ms=tmatches(w,2),L=hlocked(w)
   <div class="hin"><label>Goal ${inp("g",x.g)}</label><label>${hshort(m.A)} + ${inp("pa",x.pa)}</label><label>${hshort(m.B)} + ${inp("pb",x.pb)}</label><input type="range" min="0" max="${Math.max(1,x.g-1)}" value="${cur}"${dis} oninput="hsl(${i},this.value)" onchange="renderH()" title="Slide to change the handicap"><button class="hb"${dis||hsame(x,c)?" disabled":""} onclick="hback(${i})" title="Back to the calculated handicap">Back</button></div></div>`}).join("")).join("");
  hstat(w)}
 window.hsl=(i,v)=>{const w=+$("hw").value,m=tmatches(w,2)[i];hfreeze(w);const x=S.h.draft[w][m.k],c=hcalc(hpc(),m.d,m.A,m.B),s=hside(x,c);
- v=Math.max(0,Math.min(x.g-1,Math.round(+v)||0));x.pa=0;x.pb=0;x[s]=v;save();
+ v=Math.max(0,Math.min(x.g-1,Math.round(+v)||0));const o=s=="pa"?"pb":"pa";x[s]=Math.max(v,x[o]);save();
  const r=$("hm"+i);r.querySelector(".hres").innerHTML=hline(x);const ins=r.querySelectorAll('.hin input[type=number]');ins[1].value=x.pa;ins[2].value=x.pb;r.querySelector(".hb").disabled=hsame(x,c);hstat(w)};
 window.hback=i=>{const w=+$("hw").value,m=tmatches(w,2)[i];hfreeze(w);S.h.draft[w][m.k]={...hcalc(hpc(),m.d,m.A,m.B)};save();renderH()};
 const hfresh=w=>{const PC=hpc(),o={};tmatches(w,2).forEach(m=>{o[m.k]={...hcalc(PC,m.d,m.A,m.B)}});return o};
@@ -958,7 +960,7 @@ const SIMG_WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Satu
 function simgProblems(w){const p=[],ms=tmatches(w),mh=tmatches(w,2);
  const tp=S.t.pub[w],hp=S.h.pub[w];
  if(!tp)p.push("the match times have not been published for Week "+w+" (set every match time in the Match Time Scheduler, then press Publish Times)");
- else{const miss=ms.filter(m=>!tslot(teff(tp[m.k]||{t:"",o:""}))).length;
+ else{const miss=ms.filter(m=>!teff(tp[m.k]||{t:"",o:""})).length;
   if(miss)p.push(miss+(miss>1?" matches don’t":" match doesn’t")+" have a published time for Week "+w);
   if(S.t.draft[w])p.push("the match times for Week "+w+" have changes that are not published yet")}
  if(!hp)p.push("the handicaps have not been published for Week "+w+" (press Publish Handicaps in Match Handicapping)");
@@ -969,27 +971,28 @@ function simgProblems(w){const p=[],ms=tmatches(w),mh=tmatches(w,2);
 function simgFlyer(w){
  const PC=hpc(),dt=wkDate(w),ds=(dt.getMonth()+1)+"."+dt.getDate()+"."+String(dt.getFullYear()).slice(2);
  const lvI=l=>{const i=LV.indexOf(l);return i<0?99:i};
- const P=(d,n)=>PC[d].find(p=>p.n==n)||{h:0,hr:0,lv:""};
+ const P=(d,n)=>PC[d].find(p=>p.n==n)||{h:0,hr:0,lv:"",ad:0};
  const hx=(wk,d,A,B)=>{const pb=S.h.pub[wk]||{};let x=pb[tkey(d,A,B)];if(x)return x;x=pb[tkey(d,B,A)];if(x)return{g:x.g,pa:x.pb,pb:x.pa};return hcalc(PC,d,A,B)};
  const COLS="82px 46px 208px 66px 92px 28px 208px 66px 92px 46px";
  const GL="1px solid #000",RW=`display:grid;grid-template-columns:${COLS};height:21px;box-sizing:border-box;border-bottom:${GL};font:700 15px/1 Arial,Helvetica,sans-serif;text-align:center`;
  const BL="#2f5fa5",RD="#c8102e",NM="#35588f";
  let n=0;
  const cell=(t,st,at)=>`<div ${at||""} style="display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;box-sizing:border-box;border-right:${GL};${st||""}">${t}</div>`,pa=(d,x)=>`data-pn="${esc(x)}" data-pd="${d}"`;
- const gtxt=(g,p)=>g+(p?" (+"+p+")":"");
+ const gtxt=(g,p)=>g+(p?" (+"+p+")":""),hb=p=>p.h+(p.ad?" (+"+p.ad+")":"");
  const row=(d,A,B,x,tag,hl,str)=>{const a=P(d,A),b=P(d,B),bg=str?"#b9f0ff":hl?"#fff7a8":n++%2?"#dfe6f2":"#fff",dv=str?(hl?"Stream "+String(tag).replace(/\s*pm$/i,""):"Stream"):tag||DN[d];if(str||hl)n++;
   return`<div style="${RW};background:${bg}">`+
-  cell(esc(dv),hl?"background:#fff200;color:#000"+(str?";font-size:12px":""):str?"background:#00a3e0;color:#fff":"color:"+(d=="north"?BL:"#d2381f"))+cell(esc(a.lv),"color:"+BL)+cell(esc(A)+" ("+a.hr+")","color:"+NM,pa(d,A))+cell(a.h,"color:"+RD)+cell(x?gtxt(x.g-x.pa,x.pa):"","color:"+BL)+cell("vs","color:"+RD+";font-size:13px")+cell(esc(B)+" ("+b.hr+")","color:"+NM,pa(d,B))+cell(b.h,"color:"+RD)+cell(x?gtxt(x.g-x.pb,x.pb):"","color:"+BL)+cell(esc(b.lv),"color:"+BL+";border-right:none")+`</div>`};
+  cell(esc(dv),hl?"background:#fff200;color:#000"+(str?";font-size:12px":""):str?"background:#00a3e0;color:#fff":"color:"+(d=="north"?BL:"#d2381f"))+cell(esc(a.lv),"color:"+BL)+cell(esc(A)+" ("+a.hr+")","color:"+NM,pa(d,A))+cell(hb(a),"color:"+RD)+cell(x?gtxt(x.g-x.pa,x.pa):"","color:"+BL)+cell("vs","color:"+RD+";font-size:13px")+cell(esc(B)+" ("+b.hr+")","color:"+NM,pa(d,B))+cell(hb(b),"color:"+RD)+cell(x?gtxt(x.g-x.pb,x.pb):"","color:"+BL)+cell(esc(b.lv),"color:"+BL+";border-right:none")+`</div>`};
  const bye=(d,A)=>{const a=P(d,A),bg=n++%2?"#dfe6f2":"#fff";
-  return`<div style="${RW};background:${bg}">`+cell("","")+cell(esc(a.lv),"color:"+BL)+cell(esc(A)+" ("+a.hr+")","color:"+NM,pa(d,A))+cell(a.h,"color:"+RD)+cell("","")+cell("vs","color:"+RD+";font-size:13px")+cell("Bye ($20)","color:"+NM)+cell("N/A","color:"+RD)+cell("","")+cell("N/A","color:"+BL+";border-right:none")+`</div>`};
+  return`<div style="${RW};background:${bg}">`+cell("","")+cell(esc(a.lv),"color:"+BL)+cell(esc(A)+" ("+a.hr+")","color:"+NM,pa(d,A))+cell(hb(a),"color:"+RD)+cell("","")+cell("vs","color:"+RD+";font-size:13px")+cell("Bye ($20)","color:"+NM)+cell("N/A","color:"+RD)+cell("","")+cell("N/A","color:"+BL+";border-right:none")+`</div>`};
  const sec=t=>`<div style="background:#ec0821;color:#fff200;font:700 15px/22px Arial,Helvetica,sans-serif;text-align:center;height:23px;box-sizing:border-box;border-bottom:${GL}">${t}</div>`;
- const ms=tmatches(w).map(m=>{const x=(S.t.pub[w]||{})[m.k]||{t:"",o:""},a=P(m.d,m.A),b=P(m.d,m.B);return{...m,str:!!stm(w)[m.k],sl:tslot(teff(x))||"9:00",oth:x.t=="other"?fmtT(teff(x)):"",s:Math.min(lvI(a.lv),lvI(b.lv))}});
+ const ms=tmatches(w).map(m=>{const x=(S.t.pub[w]||{})[m.k]||{t:"",o:""},a=P(m.d,m.A),b=P(m.d,m.B);const e=teff(x),ts=tslot(e);return{...m,str:!!stm(w)[m.k],sl:ts||(e?"alt":"9:00"),alt:!ts&&e?e:"",oth:x.t=="other"&&ts?fmtT(e):"",s:Math.min(lvI(a.lv),lvI(b.lv))}});
  const body=sl=>ms.filter(m=>m.sl==sl).sort((x,y)=>(x.d==y.d?0:x.d=="north"?-1:1)||x.s-y.s).map(m=>row(m.d,m.A,m.B,hx(w,m.d,m.A,m.B),m.oth,!!m.oth,m.str)).join("");
  const b1=body("6:30"),b2=body("9:00");
  const alt=[];
  ["north","south"].forEach(d=>{
   tmatches(w,1).filter(m=>m.d==d&&ppHas(d,w,m.A,m.B)).forEach(m=>alt.push(row(d,m.A,m.B,hx(w,d,m.A,m.B),"Pre-play")));
   rsList(d).filter(r=>r.wk==w).forEach(r=>alt.push(row(d,r.a,r.b,hx(r.wk,d,r.a,r.b),"Make-up")));
+  ms.filter(m=>m.d==d&&m.sl=="alt").forEach(m=>alt.push(row(d,m.A,m.B,hx(w,d,m.A,m.B),m.alt,true,m.str)));
   pairs(w).filter(p=>isBye(d,p)).forEach(p=>{const o=nm(d,p[0])=="Bye"?nm(d,p[1]):nm(d,p[0]);alt.push(bye(d,o))})});
  const hdr=`<div style="display:grid;grid-template-columns:${COLS};height:21px;box-sizing:border-box;border-bottom:${GL};background:#000;color:#fff200;font:700 10px/20px Arial,Helvetica,sans-serif;text-align:center">${["DIVISION","RANK","Player (H.R. #)","H.R. Base","[Goal](+iPad)","","Player (H.R. #)","H.R. Base","[Goal](+iPad)","RANK"].map((h,i)=>`<div style="${i<9?"border-right:1px solid #666":""}">${h}</div>`).join("")}</div>`;
  const logoR=SEASON.base?`<img src="${SIMG.S}" style="width:262px;height:122px;display:block">`:`<div style="font:italic 900 46px/1 Arial,Helvetica,sans-serif;color:#fff;text-align:center;text-shadow:2px 2px 0 #1c4f9c">Season<br>${SEASON.num}</div>`;
@@ -1154,7 +1157,20 @@ const MK31=[["north","Chris Guariglia","Kevin Falco",3,"Kevin Falco"],["north","
 function seedMk(){if(S.seedMk||S.season||!SEASON.base)return;
  MK31.forEach(([d,a,b,w,cx])=>{if(PLS[d].includes(a)&&PLS[d].includes(b)&&!rsHas(d,w,a,b)&&!S[d].m.some(m=>same(m,w,a,b))&&!S[d].p.some(m=>same(m,w,a,b)))S[d].rs.push({wk:w,a,b,dt:today(),cx:cx=="both"?"*":cx})});
  S.seedMk=1;save()}
-applySeason();mkMig();seedMk();initT();initH();initC();renderN();route();window.__ready=1;if(ct0=="nsn")renderNS();
+// One-time import of the Week 11 schedule sheet (times, stream match and handicaps, published as on the sheet).
+const W11V="s31-w11-sheet-2026-12-15",W11=[
+ ["north","Ed Sierra","Eddie Kunz","6:30",150,56,0],["north","Mike Bads","John Schott","6:30",175,0,50,1],["north","Justin Muller","Kevin Falco","6:30",150,0,55],
+ ["north","Armand Luisi","Steve Bradley","6:30",120,12,0],["north","Brian Hanrahan","Scott Casagrande","6:30",150,0,60],["north","Tim Adesina","Kenneth Auld","6:30",125,0,30],
+ ["south","Bob Gineros","Jeff Smith","6:30",100,6,0],["south","Jim Chakulis","Al Anastasi","6:30",100,0,15],
+ ["north","Eric Adelman","Gene Mann","9:00",150,0,65],["north","Steve Kaloo","Chris Guariglia","9:00",125,0,0],
+ ["south","Julia Romano","Rich Sasto","9:00",100,13,0],["south","Mike Brennan","Jeff Rosen","9:00",100,0,40],["south","Gordon McDaniel","Chris Moser","9:00",100,24,0],
+ ["south","Bruce Payne","Elliot Lipins","9:00",100,25,0],["south","Chris Cerverizzo","Louie Pastore","Alt Day",100,0,11]];
+const w11Mig=()=>{if(S.season||S.w11v===W11V||!WK[11])return;const w=11,all=tmatches(w,1),tp=S.t.pub[w]=S.t.pub[w]||{},hp=S.h.pub[w]=S.h.pub[w]||{};
+ W11.forEach(([d,A,B,t,g,pa,pb,st])=>{const m=all.find(x=>x.d==d&&((x.A==A&&x.B==B)||(x.A==B&&x.B==A)));if(!m)return;const fl=m.A!=A;
+  tp[m.k]=/^\d/.test(t)?{t,o:""}:{t:"other",o:t};hp[m.k]={g,pa:fl?pb:pa,pb:fl?pa:pb,s:"pb"};
+  if(st){S.t.stream=S.t.stream||{};S.t.stream[w]={[m.k]:1}}});
+ S.t.pubd[w]=S.t.pubd[w]||today();S.h.pubd[w]=S.h.pubd[w]||today();delete S.t.draft[w];delete S.h.draft[w];S.w11v=W11V;save()};
+applySeason();mkMig();try{w11Mig()}catch(e){}seedMk();initT();initH();initC();renderN();route();window.__ready=1;if(ct0=="nsn")renderNS();
 // ---------- Cloud sync (Netlify Blobs) ----------
 // Sync key switch: false = anyone using the site can save changes (no key). Set to true to bring the key back
 // (also set NEED_KEY=true in netlify/functions/league.mjs; the key is LEAGUE_KEY in Netlify).
@@ -1190,7 +1206,7 @@ function status(){const el=document.getElementById("clst");if(!el)return;let t,o
 function rerender(){const a=document.activeElement;
  if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest&&a.closest("#p-commish")){C.stale=true;return}
  C.stale=false;const tw=$("tw").value,hw=$("hw").value,sj=js(S.season);
- try{initS();csvMig();totMig();mkMig();if(sj!==C.sj){applySeason();C.sj=sj}initT();initH();
+ try{initS();csvMig();totMig();mkMig();try{w11Mig()}catch(e){}if(sj!==C.sj){applySeason();C.sj=sj}initT();initH();
   if([...$("tw").options].some(o=>o.value==tw)){$("tw").value=tw;renderT()}
   if([...$("hw").options].some(o=>o.value==hw)){$("hw").value=hw;renderH()}
   ui();renderN();if(location.hash=="#standings")drawStd();if(location.hash=="#players")renderPlayers()}catch(e){}}
