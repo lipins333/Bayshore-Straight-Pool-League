@@ -82,6 +82,7 @@ button:disabled{opacity:.45;cursor:default}
 .winrow{gap:8px!important;flex-wrap:nowrap}#entry .winrow select{width:auto;min-width:130px;max-width:230px;flex:none;padding:6px 8px;font-size:14px}.winrow button{flex:none}
 .pmx{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:3px}.pmx .pp{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.pmx .hb{color:var(--mut);font-size:13px}.pmx .vs{color:var(--mut);font-size:12px}
 .frc{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;font-weight:800;font-size:13px;min-width:22px}.frc span+span{border-top:1.5px solid currentColor;padding-top:1px;margin-top:1px;font-weight:600;color:var(--mut)}
+#pslist .pmr{cursor:pointer;border-radius:6px;padding:7px 6px}#pslist .pmr:hover{background:rgba(28,79,156,.08)}#pslist .ed{float:right;font-size:12px;font-weight:700;color:#1c4f9c}
 .pmr{padding:7px 0;border-top:1px solid var(--bd);font-size:14px}.pmr small{color:var(--mut);display:block}.pw{color:#1f8a4c;font-weight:900}.pl{color:#4b5f86;font-weight:900}
 .pn{color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.mr .pn{font-size:18px;font-weight:700}@media(max-width:480px){.mr .pn{font-size:16px}.mr{gap:4px}.mr i{min-width:40px}}
 .pn:hover{color:#1c4f9c;text-decoration:underline}
@@ -222,6 +223,7 @@ button.pressed{filter:brightness(.68) saturate(1.1);box-shadow:inset 0 3px 7px r
 <div class="card" id="pcard" style="display:none"><div class="btns" style="justify-content:space-between;align-items:center"><label style="margin:0">ENTERED · SAVE OR CANCEL</label><button id="svall" class="sv">Save All Entered Scores</button></div><div id="plist"></div></div>
 <div class="card" id="prcard" style="display:none"><label style="margin-top:0">PREPLAYED · WAITING FOR MATCH DAY (NOT COUNTED YET)</label><div id="prlist"></div></div>
 <div class="card" id="rcard" style="display:none"><label style="margin-top:0">MAKE UP MATCHES</label><div id="rlist"></div></div>
+<div class="card" id="pscard"><label style="margin-top:0">PLAYER MATCH SCORES · TAP A SCORE TO EDIT IT</label><select id="psel" style="margin-top:6px;max-width:360px"></select><div id="pslist"></div></div>
 <div class="card"><div class="btns" style="justify-content:space-between"><label style="margin:0">SAVED MATCH RESULTS</label><span class="pill" id="count"></span></div><div id="list"></div>
 <div style="margin-top:12px"><button class="ghost" id="clear">Clear all saved matches</button></div></div>
 </div>
@@ -427,7 +429,17 @@ function renderLists(){const s=S[dc];
  scrList("rlist",rl.map(x=>({k:"r|"+x.wk+"|"+x.a+"|"+x.b,row:`<b>Wk ${x.wk}</b> · ${x.a}${plus(x,x.a)} vs ${x.b}${plus(x,x.b)}${x.pend?' <span class="dm">· awaiting save</span>':""}`,html:`<div class="m"><span>${wl(x.wk)}: ${x.a}${plus(x,x.a)} vs ${x.b}${plus(x,x.b)}<br><span class="dm">${x.pend?"Result entered · awaiting save":"Marked make up "+x.dt}</span></span><span class="bt"><button class="cn" onclick="unrs(${x.i})">Remove</button></span></div>`})));
  const ws=[...new Set(s.m.map(m=>m.wk||0))].sort((a,b)=>(a||99)-(b||99)),items=[];
  ws.forEach(w=>s.m.map((m,i)=>[m,i]).filter(([m])=>(m.wk||0)==w).forEach(([m,i])=>items.push({grp:w?wl(w):"Other (not on schedule)",k:"m|"+(m.wk||0)+"|"+m.a+"|"+m.b+"|"+(m.dt||""),row:`${m.a} ${m.sa} – ${m.sb} ${m.b}`,html:`<div class="m"><span>${txt(m)}<br><span class="dm">${innTx(m)}BPI ${m.ba} / ${m.bb} · HR ${m.ra} / ${m.rb}<br>Entered ${m.dt||"—"}${m.pre?" (preplayed) · Saved "+(m.sv||""):""}${m.ud?" · Updated "+m.ud:""}</span></span><span class="bt"><button class="b2 sm" onclick="edt(${i})">Edit</button><button class="del" onclick="rm(${i})">Delete</button></span></div>`})));
- scrList("list",items,'<div style="color:var(--mut);font-size:13px;margin-top:8px">No saved results yet.</div>')}
+ scrList("list",items,'<div style="color:var(--mut);font-size:13px;margin-top:8px">No saved results yet.</div>');renderPS()}
+function renderPS(){const sel=$("psel"),names=BASE[dc].map(x=>x.n).sort((a,b)=>a.localeCompare(b)),cur=sel.dataset.d==dc?sel.value:"";
+ sel.innerHTML='<option value="">— choose a player —</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");sel.dataset.d=dc;sel.value=names.includes(cur)?cur:"";
+ const n=sel.value,host=$("pslist");if(!n){host.innerHTML="";return}
+ const P=compute(dc),hb=x=>{const q=P.find(y=>y.n==x);return q&&q.h!=null?q.h:"—"},fr=(f,g)=>g!=null&&g!==""&&!isNaN(g)?`<span class="frc"><span>${f}</span><span>${g}</span></span>`:`<b>${f}</b>`,who=(x,f,g,w)=>`<span class="pp"><span class="${w?"pw":"pl"}">${w?"W":"L"}</span> ${esc(x)} <span class="hb">(${hb(x)})</span> ${fr(f,g)}</span>`;
+ const b3=v=>isFinite(+v)&&v!==""&&v!=null?(+v).toFixed(3):esc(v??"—");
+ const L=S[dc].m.map((m,i)=>[m,i]).filter(([m])=>m.a==n||m.b==n).sort((x,y)=>(x[0].wk||99)-(y[0].wk||99));
+ host.innerHTML=L.length?L.map(([m,i])=>{const me=m.a==n,won=(m.win==="a")==me,s1=me?"a":"b",s2=me?"b":"a";
+  return`<div class="pmr" data-i="${i}" role="button" tabindex="0"><span class="ed">✎ Edit</span><b>${m.wk?"Week "+m.wk:"Makeup"}</b><div class="pmx">${who(n,m["s"+s1],m["n"+s1],won)}<span class="vs">vs</span>${who(me?m.b:m.a,m["s"+s2],m["n"+s2],!won)}</div><small>${m["i"+s1]>0?"Innings "+m["i"+s1]+" · ":""}BPI ${b3(m["b"+s1])} / ${b3(m["b"+s2])} · High run ${m["r"+s1]} / ${m["r"+s2]}</small></div>`}).join(""):'<div class="dm" style="padding:8px 0">No saved match scores for this player yet.</div>';
+ host.querySelectorAll(".pmr").forEach(e=>{e.onclick=()=>edt(+e.dataset.i);e.onkeydown=k=>{if(k.key=="Enter")edt(+e.dataset.i)}})}
+$("psel").onchange=renderPS;
 function initC(){setDv("dv-c",dc);
  $("wk").innerHTML='<option value="">— select week —</option>'+[...new Set([...Object.keys(WK).map(Number),...["south","north"].flatMap(d=>S[d].rs.map(x=>+x.wk))])].sort((a,b)=>a-b).map(w=>`<option value="${w}">${wl(w)}</option>`).join("");
  $("wk").value=cw;clr();stat("No match entered yet");ui()}
