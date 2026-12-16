@@ -611,7 +611,7 @@ function setHot(st){const pn=st.firstChild,pr=pn.getBoundingClientRect(),h=[];
 function openPlayer(n,dv){const d=dv||ds,b=BASE[d].find(x=>x.n==n);if(!b)return;const P=compute(d),p=P.find(x=>x.n==n),rk=P.indexOf(p)+1;
  const mine=(L)=>L.filter(m=>m.a==n||m.b==n);
  const line=(m,tag)=>{const me=m.a==n,opp=me?m.b:m.a,pt=me?m.sa:m.sb,op=me?m.sb:m.sa,bpi=me?m.ba:m.bb,obpi=me?m.bb:m.ba,inn=me?m.ia:m.ib,hr=me?m.ra:m.rb,won=(m.win==="a")==me;
-  const me2=me?"a":"b",ot=me?"b":"a",hb=x=>{const q=P.find(y=>y.n==x);return q&&q.h!=null?q.h:"—"},fr=(f,g)=>g!=null&&g!==""&&!isNaN(g)?`<span class="frc"><span>${f}</span><span>${g}</span></span>`:`<b>${f}</b>`,who=(x,f,g,w)=>`<span class="pp">${esc(x)} <span class="${w?"pw":"pl"}">${w?"W":"L"}</span> <span class="hb">(${hb(x)})</span> ${fr(f,g)}</span>`;
+  const me2=me?"a":"b",ot=me?"b":"a",hb=x=>{const q=P.find(y=>y.n==x);return q&&q.h!=null?q.h:"—"},fr=(f,g)=>g!=null&&g!==""&&!isNaN(g)?`<span class="frc"><span>${f}</span><span>${g}</span></span>`:`<b>${f}</b>`,who=(x,f,g,w)=>`<span class="pp"><span class="${w?"pw":"pl"}">${w?"W":"L"}</span> ${esc(x)} <span class="hb">(${hb(x)})</span> ${fr(f,g)}</span>`;
   return`<div class="pmr"><b>${m.wk?"Week "+m.wk:"Makeup"}</b><div class="pmx">${who(n,pt,m["n"+me2],won)}<span class="vs">vs</span>${who(opp,op,m["n"+ot],!won)}</div><small>${inn>0?"Innings "+inn+" · ":""}BPI ${isFinite(+bpi)?(+bpi).toFixed(3):bpi} · High run ${hr}${obpi!=null&&obpi!==""?`&nbsp;&nbsp;/&nbsp;&nbsp;Opponent’s BPI ${isFinite(+obpi)?(+obpi).toFixed(3):esc(obpi)}`:""}${tag?" · "+tag:""}</small></div>`};
  const sv=mine(S[d].m).sort((x,y)=>(x.wk||99)-(y.wk||99)),pd=mine(S[d].p).sort((x,y)=>x.wk-y.wk);
  $("pmt").textContent=n+(S[d].wd[n]?" (forfeit)":"");
