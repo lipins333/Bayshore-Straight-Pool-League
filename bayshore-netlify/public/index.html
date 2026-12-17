@@ -227,7 +227,7 @@ button.pressed{filter:brightness(.68) saturate(1.1);box-shadow:inset 0 3px 7px r
 <div class="card"><div class="btns" style="justify-content:space-between"><label style="margin:0">SAVED MATCH RESULTS</label><span class="pill" id="count"></span></div><div id="list"></div>
 <div style="margin-top:12px"><button class="ghost" id="clear">Clear all saved matches</button></div></div>
 </div>
-<div class="card"><div class="row"><div><label>WEEK # (shown on standings image)</label><input id="week" type="number"></div><div><label>AS OF (date shown on image)</label><input id="asof"></div></div>
+<div class="card"><div class="row"><div><label>WEEK # (shown on standings image · automatic)</label><input id="week" type="number" readonly title="Set automatically: the current week, but never more than the most games any player has played"></div><div><label>AS OF (date shown on image)</label><input id="asof"></div></div>
 <div style="color:var(--mut);font-size:12px;margin-top:8px">Standings are rebuilt from the starting standings plus the saved matches. Entered matches count only after you press Save. Points and innings in the original standings were back-calculated, so figures are close approximations.</div></div>
 </div>
 <div class="cpane" data-t="tim">
@@ -348,7 +348,7 @@ function panel(P,d){const C=CFG[d];
  <div style="flex:1;display:flex"><div style="width:100px;${cell};background:#ddd;display:flex;align-items:center;justify-content:center;font-size:12px">High Run %</div><div style="flex:1;${cell};font:900 24px Georgia,serif;display:flex;align-items:center;justify-content:center">${tp.n}</div><div style="width:150px;${cell};display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px">${tp.mp.toFixed(2)}%<span style="font-size:14px">of Handicap</span></div></div></div>
  <img src="${IMG.sp}" style="width:431px;height:170px;display:block"></div>
  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 24px 0;font-size:11px;font-weight:700"><span>BAYSHORE14.1LEAGUE@GMAIL.COM</span><span style="color:#1c4f9c;text-decoration:underline;font-size:13px">League Owner, Developer and Operator: Steve “The Commish” Kurtz</span><span style="font-size:13px">AS OF : ${S[d].asof}</span></div>
- <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 24px 10px"><span style="color:#1c4f9c;font:italic 900 22px Arial">*Independent League with no affiliation to any other league system*</span><span style="color:#7a2bb0;font:italic 900 20px Arial">Week # <span style="color:#1c4f9c">${S[d].week}</span></span></div></div>`;
+ <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 24px 10px"><span style="color:#1c4f9c;font:italic 900 22px Arial">*Independent League with no affiliation to any other league system*</span><span style="color:#7a2bb0;font:italic 900 20px Arial">Week # <span style="color:#1c4f9c">${autoWk(d)}</span></span></div></div>`;
 }
 
 //--UI--
@@ -387,6 +387,8 @@ function bpiLive(){[["a","sa","ia"],["b","sb","ib"]].forEach(([s,P,I])=>{const p
 let ed=-1;
 const plus=(x,n)=>x.cx==n||x.cx=="*"?" (+)":"";
 const wl=w=>"Week "+w+(WK[w]?" · "+WK[w][0]:" · earlier week");
+const calWk=()=>{let c=0;const t=new Date();Object.keys(WK).forEach(w=>{const[mo,dd,y]=WK[w][0].split("/").map(Number);if(new Date(2000+y,mo-1,dd)<=t&&+w>c)c=+w});return c};
+const autoWk=d=>{const mx=Math.max(0,...compute(d).map(p=>p.w+p.l)),c=calWk();return c?Math.min(c,mx):(S[d].week||mx)};
 const arrived=w=>{if(!WK[w])return true;const[mo,d,y]=WK[w][0].split("/").map(Number);return new Date(2000+y,mo-1,d)<=new Date()};
 const rsHas=(d,w,A,B)=>S[d].rs.some(x=>same(x,w,A,B));
 function noteF(w){const f=w>0&&!arrived(w);$("fnote").innerHTML=f?`📅 Week ${w} (${WK[w][0]}) hasn’t been played yet. Results entered now are stored as <b>PREPLAYED</b> and won’t affect the standings until that match day.`:"";$("fnote").style.display=f?"":"none";if(ed<0)$("enter").textContent=f?"Enter Preplayed Match":"Enter Match"}
@@ -407,7 +409,7 @@ function fillQM(){const w=+$("wk").value,d=dc,v=$("qm").value,l=w>0?avail(d,w):[
 const txt=m=>`${m.a} ${m.sa} – ${m.sb} ${m.b} <span style="color:var(--mut)">(W: ${m.win==="a"?m.a:m.b})</span>`;
 function ui(){
  refresh();if(S.ns&&window.__ready)renderNS();renderSched();fillQM();renderPL();if($("hw").options.length)renderH();if($("tw").options.length)renderT();
- const s=S[dc];$("week").value=s.week;$("asof").value=s.asof;
+ const s=S[dc];$("week").value=autoWk(dc);$("asof").value=s.asof;
  $("count").textContent=s.m.length+" saved";if($("impspot"))$("impspot").checked=!(S.imp&&S.imp.spot===false);$("count").className="pill"+(s.m.length?" ok":"");
  renderLists()}
 const SELK={};
@@ -433,7 +435,7 @@ function renderLists(){const s=S[dc];
 function renderPS(){const sel=$("psel"),names=BASE[dc].map(x=>x.n).sort((a,b)=>a.localeCompare(b)),cur=sel.dataset.d==dc?sel.value:"";
  sel.innerHTML='<option value="">— choose a player —</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");sel.dataset.d=dc;sel.value=names.includes(cur)?cur:"";
  const n=sel.value,host=$("pslist");if(!n){host.innerHTML="";return}
- const P=compute(dc),hb=x=>{const q=P.find(y=>y.n==x);return q&&q.h!=null?q.h:"—"},fr=(f,g)=>g!=null&&g!==""&&!isNaN(g)?`<span class="frc"><span>${f}</span><span>${g}</span></span>`:`<b>${f}</b>`,who=(x,f,g,w)=>`<span class="pp">${esc(x)} <span class="${w?"pw":"pl"}">${w?"W":"L"}</span> <span class="hb">(${hb(x)})</span> ${fr(f,g)}</span>`;
+ const P=compute(dc),hb=x=>{const q=P.find(y=>y.n==x);return q&&q.h!=null?q.h:"—"},fr=(f,g)=>g!=null&&g!==""&&!isNaN(g)?`<span class="frc"><span>${f}</span><span>${g}</span></span>`:`<b>${f}</b>`,who=(x,f,g,w)=>`<span class="pp">${esc(x)} <span class="${w?"pw":"pl"}">${w?"W":"L"}</span> <span class="hb">${hb(x)}</span> ${fr(f,g)}</span>`;
  const b3=v=>isFinite(+v)&&v!==""&&v!=null?(+v).toFixed(3):esc(v??"—");
  const L=S[dc].m.map((m,i)=>[m,i]).filter(([m])=>m.a==n||m.b==n).sort((x,y)=>(x[0].wk||99)-(y[0].wk||99));
  host.innerHTML=L.length?L.map(([m,i])=>{const me=m.a==n,won=(m.win==="a")==me,s1=me?"a":"b",s2=me?"b":"a";
@@ -623,7 +625,7 @@ function setHot(st){const pn=st.firstChild,pr=pn.getBoundingClientRect(),h=[];
 function openPlayer(n,dv){const d=dv||ds,b=BASE[d].find(x=>x.n==n);if(!b)return;const P=compute(d),p=P.find(x=>x.n==n),rk=P.indexOf(p)+1;
  const mine=(L)=>L.filter(m=>m.a==n||m.b==n);
  const line=(m,tag)=>{const me=m.a==n,opp=me?m.b:m.a,pt=me?m.sa:m.sb,op=me?m.sb:m.sa,bpi=me?m.ba:m.bb,obpi=me?m.bb:m.ba,inn=me?m.ia:m.ib,hr=me?m.ra:m.rb,won=(m.win==="a")==me;
-  const me2=me?"a":"b",ot=me?"b":"a",hb=x=>{const q=P.find(y=>y.n==x);return q&&q.h!=null?q.h:"—"},fr=(f,g)=>g!=null&&g!==""&&!isNaN(g)?`<span class="frc"><span>${f}</span><span>${g}</span></span>`:`<b>${f}</b>`,who=(x,f,g,w)=>`<span class="pp">${esc(x)} <span class="${w?"pw":"pl"}">${w?"W":"L"}</span> <span class="hb">(${hb(x)})</span> ${fr(f,g)}</span>`;
+  const me2=me?"a":"b",ot=me?"b":"a",hb=x=>{const q=P.find(y=>y.n==x);return q&&q.h!=null?q.h:"—"},fr=(f,g)=>g!=null&&g!==""&&!isNaN(g)?`<span class="frc"><span>${f}</span><span>${g}</span></span>`:`<b>${f}</b>`,who=(x,f,g,w)=>`<span class="pp">${esc(x)} <span class="${w?"pw":"pl"}">${w?"W":"L"}</span> <span class="hb">${hb(x)}</span> ${fr(f,g)}</span>`;
   return`<div class="pmr"><b>${m.wk?"Week "+m.wk:"Makeup"}</b><div class="pmx">${who(n,pt,m["n"+me2],won)}<span class="vs">vs</span>${who(opp,op,m["n"+ot],!won)}</div><small>${inn>0?"Innings "+inn+" · ":""}BPI ${isFinite(+bpi)?(+bpi).toFixed(3):bpi} · High run ${hr}${obpi!=null&&obpi!==""?`&nbsp;&nbsp;/&nbsp;&nbsp;Opponent’s BPI ${isFinite(+obpi)?(+obpi).toFixed(3):esc(obpi)}`:""}${tag?" · "+tag:""}</small></div>`};
  const sv=mine(S[d].m).sort((x,y)=>(x.wk||99)-(y.wk||99)),pd=mine(S[d].p).sort((x,y)=>x.wk-y.wk);
  $("pmt").textContent=n+(S[d].wd[n]?" (forfeit)":"");
