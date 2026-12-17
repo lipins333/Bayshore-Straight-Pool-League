@@ -440,7 +440,7 @@ function renderPS(){const sel=$("psel"),names=BASE[dc].map(x=>x.n).sort((a,b)=>a
  const L=S[dc].m.map((m,i)=>[m,i]).filter(([m])=>m.a==n||m.b==n).sort((x,y)=>(x[0].wk||99)-(y[0].wk||99));
  host.innerHTML=L.length?L.map(([m,i])=>{const me=m.a==n,won=(m.win==="a")==me,s1=me?"a":"b",s2=me?"b":"a";
   return`<div class="pmr" data-i="${i}" role="button" tabindex="0"><span class="ed">✎ Edit</span><b>${m.wk?"Week "+m.wk:"Makeup"}</b><div class="pmx">${who(n,m["s"+s1],m["n"+s1],won)}<span class="vs">vs</span>${who(me?m.b:m.a,m["s"+s2],m["n"+s2],!won)}</div><small>${m["i"+s1]>0?"Innings "+m["i"+s1]+" · ":""}BPI ${b3(m["b"+s1])} / ${b3(m["b"+s2])} · High run ${m["r"+s1]} / ${m["r"+s2]}</small></div>`}).join(""):'<div class="dm" style="padding:8px 0">No saved match scores for this player yet.</div>';
- host.querySelectorAll(".pmr").forEach(e=>{e.onclick=()=>edt(+e.dataset.i);e.onkeydown=k=>{if(k.key=="Enter")edt(+e.dataset.i)}})}
+ host.querySelectorAll(".pmr").forEach(e=>{e.onclick=()=>edt(+e.dataset.i);e.onkeydown=k=>{if(k.key=="Enter")edt(+e.dataset.i)}});host.insertAdjacentHTML("beforeend",upcHTML(dc,n))}
 $("psel").onchange=renderPS;
 function initC(){setDv("dv-c",dc);
  $("wk").innerHTML='<option value="">— select week —</option>'+[...new Set([...Object.keys(WK).map(Number),...["south","north"].flatMap(d=>S[d].rs.map(x=>+x.wk))])].sort((a,b)=>a-b).map(w=>`<option value="${w}">${wl(w)}</option>`).join("");
@@ -622,6 +622,12 @@ const hcG=(d,A,B)=>{const p=S.h.pub[cw],x=p&&!ppHas(d,cw,A,B)&&p[tkey(d,A,B)];re
 function initH(){$("hw").innerHTML=HW.map(w=>`<option value="${w}">Week ${w} · ${WK[w][0]}</option>`).join("");$("hw").value=Math.min(HW[HW.length-1],Math.max(HW[0],cw));{const l=lwGet();if(l&&wkHas("hw",l))$("hw").value=l}$("hw").onchange=()=>{renderH();wkLink("hw","tw",renderT)};renderH()}
 function setHot(st){const pn=st.firstChild,pr=pn.getBoundingClientRect(),h=[];
  pn.querySelectorAll("td.nm").forEach(td=>{const r=td.getBoundingClientRect();h.push(`<a role="button" tabindex="0" data-n="${td.dataset.n}" title="View match results" style="left:${(r.left-pr.left)/pr.width*100}%;top:${(r.top-pr.top)/pr.height*100}%;width:${r.width/pr.width*100}%;height:${r.height/pr.height*100}%"></a>`)});window.hotHTML=h.join("");$("hot").innerHTML=""}
+function upcHTML(d,n){const r=[],cwk=calWk(),ent=(w,A,B)=>S[d].p.some(m=>same(m,w,A,B))||S[d].m.some(m=>same(m,w,A,B));
+ rsList(d).filter(x=>(x.a==n||x.b==n)&&!x.pend).forEach(x=>r.push({w:x.wk,A:x.a,B:x.b,mk:1}));
+ Object.keys(WK).map(Number).forEach(w=>{if(w<cwk)return;pairs(w).forEach(p=>{if(isBye(d,p))return;const A=nm(d,p[0]),B=nm(d,p[1]);if(A!=n&&B!=n)return;if(ent(w,A,B)||rsHas(d,w,A,B)||fgl(d,w,A,B))return;r.push({w,A,B})})});
+ if(!r.length)return"";r.sort((x,y)=>(x.mk?0:1)-(y.mk?0:1)||x.w-y.w);
+ return'<div class="wkh">Scheduled · not played yet</div>'+r.map(x=>{const o=x.A==n?x.B:x.A,k=tkey(d,x.A,x.B),t=x.mk?"":teff((S.t.pub[x.w]||{})[k]||{}),h=x.mk?null:(S.h.pub[x.w]||{})[k],g=h?(x.A==n?h.g-h.pa:h.g-h.pb):null,pl=h?(x.A==n?h.pa:h.pb):0;
+  return`<div class="pmr"><b>Week ${x.w}</b>${WK[x.w]?" · "+WK[x.w][0]:""} · vs ${esc(o)}${x.mk?' · <span style="color:#d4780f;font-weight:800">Make up</span>':""}${t||g!=null?`<small>${t?(/^\d/.test(t)?"Time "+esc(t):esc(t)):""}${t&&g!=null?" · ":""}${g!=null?"Goal "+g+(pl?" (+"+pl+" iPad)":""):""}</small>`:""}</div>`}).join("")}
 function openPlayer(n,dv){const d=dv||ds,b=BASE[d].find(x=>x.n==n);if(!b)return;const P=compute(d),p=P.find(x=>x.n==n),rk=P.indexOf(p)+1;
  const mine=(L)=>L.filter(m=>m.a==n||m.b==n);
  const line=(m,tag)=>{const me=m.a==n,opp=me?m.b:m.a,pt=me?m.sa:m.sb,op=me?m.sb:m.sa,bpi=me?m.ba:m.bb,obpi=me?m.bb:m.ba,inn=me?m.ia:m.ib,hr=me?m.ra:m.rb,won=(m.win==="a")==me;
@@ -634,7 +640,7 @@ function openPlayer(n,dv){const d=dv||ds,b=BASE[d].find(x=>x.n==n);if(!b)return;
  <div class="wkh" style="margin-top:10px">Match results</div>`+
  (sv.length?sv.map(m=>line(m)).join(""):'<div style="color:var(--mut);font-size:13px;padding:6px 0">No individual results entered yet.</div>')+
  S[d].rs.map(r=>[r,rsFF(d,r)]).filter(([r,x])=>x&&(r.a==n||r.b==n)).sort((x,y)=>x[0].wk-y[0].wk).map(([r,x])=>{const opp=r.a==n?r.b:r.a,won=x.w==n;return`<div class="pmr"><b>Week ${r.wk}</b> · vs ${opp} · <span class="${won?"pw":"pl"}">${won?"W":"L"}</span> forfeit<small>Make up not played · ${x.l.join(" and ")} withdrew from the league</small></div>`}).join("")+
- (pd.length?'<div class="wkh">Entered · not counted yet</div>'+pd.map(m=>line(m,m.pre&&!arrived(m.wk)?"preplayed · BPI counted now · record counts from match day":"awaiting save")).join(""):"")+
+ upcHTML(d,n)+(pd.length?'<div class="wkh">Entered · not counted yet</div>'+pd.map(m=>line(m,m.pre&&!arrived(m.wk)?"preplayed · BPI counted now · record counts from match day":"awaiting save")).join(""):"")+
  `${b.xn?(b.by?`<div class="wkh">Byes</div><div class="pmr"><b>${b.by} bye/forfeit win${b.by>1?"s":""}</b><small>Counted as win${b.by>1?"s":""}, as on the league spreadsheet.</small></div>`:""):b.w+b.l?`<div class="wkh">${!S.season&&TOTW[d]?"Season totals":"Earlier results (cumulative)"}</div><div class="pmr"><b>${!S.season&&TOTW[d]?"Season totals through Week "+TOTW[d]+" (league spreadsheet)":"Through the Week "+SEASON.base+" standings"}</b><small>${b.w}–${b.l} · ${b.w+b.l} games · Points ${b.p}% · BPI ${b.bpi} · Pts against ${b.ag}% · High run ${b.hr}<br>${!S.season&&TOTW[d]?"Any match results listed above from Weeks 1–"+TOTW[d]+" are already included in these totals.":"Individual match results for these games weren’t entered, so they’re shown as one cumulative line."}</small></div>`:""}`;
  $("pm").style.display="flex"}
 $("hot").onclick=e=>{const a=e.target.closest("a");if(a)openPlayer(a.dataset.n)};
