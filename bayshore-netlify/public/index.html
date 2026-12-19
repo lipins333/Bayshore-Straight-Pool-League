@@ -316,6 +316,13 @@ const BYEW=()=>S.season?0:10;
 const byeWins=d=>{const r=[];Object.keys(WK).map(Number).sort((a,b)=>a-b).forEach(w=>{if(w<=BYEW()||!arrived(w))return;pairs(w).forEach(p=>{const A=nm(d,p[0]),B=nm(d,p[1]);if(!A||!B)return;
  if(isBye(d,p)){const o=A=="Bye"?B:A;if(o!="Bye"&&!wdAfter(d,o,w))r.push({wk:w,w:o,l:[],bye:1});return}
  const l=fgl(d,w,A,B);if(l&&!rsHas(d,w,A,B))r.push({wk:w,a:A,b:B,w:l.length==1?(l[0]==A?B:A):null,l})})});return r};
+// One result per match: remove duplicate results for the same week and players (e.g. left behind when two devices' changes were merged).
+// Keeps the most recently saved or edited copy, and drops an entered-not-saved copy when the match is already saved.
+const dedupS=()=>{let ch=false;["south","north"].forEach(d=>{const s=S[d];if(!s||!Array.isArray(s.m))return;const key=m=>m.wk+"|"+[m.a,m.b].sort().join("|"),
+ ts=m=>{const v=m.ud||m.sv||m.dt;return v&&/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v)?new Date(v).getTime():0},best={};
+ s.m.forEach((m,i)=>{if(!m.wk)return;const k=key(m),j=best[k];if(j==null||ts(m)>=ts(s.m[j]))best[k]=i});
+ const m2=s.m.filter((m,i)=>!m.wk||best[key(m)]===i);if(m2.length!=s.m.length){s.m=m2;ch=true}
+ if(Array.isArray(s.p)){const mk=new Set(s.m.filter(m=>m.wk).map(key)),seen=new Set(),p2=s.p.filter(m=>{if(!m.wk)return true;const k=key(m);if(mk.has(k)||seen.has(k))return false;seen.add(k);return true});if(p2.length!=s.p.length){s.p=p2;ch=true}}});return ch};
 const hrBest=(P,f,k)=>P.reduce((a,p)=>p[f]>a[f]||(p[f]==a[f]&&p[k]<a[k])?p:a,P[0]);
 function compute(d){
  const P=BASE[d].map(r=>{const o=(S[d].pl||{})[r.n]||{},z=!!r.xn,g=z?0:r.w+r.l,need=r.h*g,pts=r.p/100*need;const h0=o.h!=null?o.h:r.h,ad=o.ad!=null?+o.ad||0:adOf(r);return{...r,h:h0,ad,lv:o.lv||r.lv,hl:h0+(ad?" (+"+ad+")":""),need,pts,inn:z?0:pts/r.bpi,bp:pts,bi:z?0:pts/r.bpi,on:100*g,op:r.ag/100*100*g,hrk:-1e15,mpk:-1e15}});
@@ -1299,7 +1306,7 @@ const w11Mig=()=>{if(S.season||S.w11v===W11V||!WK[11])return;const w=11,all=tmat
   tp[m.k]=/^\d/.test(t)?{t,o:""}:{t:"other",o:t};hp[m.k]={g,pa:fl?pb:pa,pb:fl?pa:pb,s:"pb"};
   if(st){S.t.stream=S.t.stream||{};S.t.stream[w]={[m.k]:1}}});
  S.t.pubd[w]=S.t.pubd[w]||today();S.h.pubd[w]=S.h.pubd[w]||today();delete S.t.draft[w];delete S.h.draft[w];S.w11v=W11V;save()};
-applySeason();mkMig();try{w11Mig()}catch(e){}seedMk();initT();initH();initC();renderN();route();window.__ready=1;if(ct0=="nsn")renderNS();
+applySeason();dedupS();mkMig();try{w11Mig()}catch(e){}seedMk();initT();initH();initC();renderN();route();window.__ready=1;if(ct0=="nsn")renderNS();
 // ---------- Cloud sync (Netlify Blobs) ----------
 // Sync key switch: false = anyone using the site can save changes (no key). Set to true to bring the key back
 // (also set NEED_KEY=true in netlify/functions/league.mjs; the key is LEAGUE_KEY in Netlify).
@@ -1311,7 +1318,7 @@ const C={avail:null,key:"",etag:st.etag||{},base:st.base||{},busy:false,again:fa
 try{C.key=NEED_KEY?(localStorage.getItem("bsp31ck")||""):"open"}catch(e){C.key=NEED_KEY?"":"open"}
 const persist=()=>{try{localStorage.setItem("bsp31cloud",js({etag:C.etag,base:C.base}))}catch(e){try{localStorage.removeItem("bsp31cloud")}catch(x){}}};
 const get=p=>{if(p=="news")return cp({news:S.news||[]});const{news,...c}=S;return cp(c)};
-const set=(p,d)=>{if(p=="news")S.news=d.news||[];else{const n=S.news||[];S=Object.assign({},d,{news:n})}};
+const set=(p,d)=>{if(p=="news")S.news=d.news||[];else{const n=S.news||[];S=Object.assign({},d,{news:n});if(dedupS())setTimeout(save,0)}};
 const raw=()=>{try{localStorage.setItem("bsp31d",js(S))}catch(e){}};
 // three-way merge: base = what the cloud had when we last synced, mine = this device now, theirs = cloud now
 function m3(b,m,t){
@@ -1335,7 +1342,7 @@ function status(){const el=document.getElementById("clst");if(!el)return;let t,o
 function rerender(){const a=document.activeElement;
  if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest&&a.closest("#p-commish")){C.stale=true;return}
  C.stale=false;const tw=$("tw").value,hw=$("hw").value,sj=js(S.season);
- try{initS();csvMig();totMig();mkMig();try{w11Mig()}catch(e){}if(sj!==C.sj){applySeason();C.sj=sj}initT();initH();
+ try{initS();if(dedupS())save();csvMig();totMig();mkMig();try{w11Mig()}catch(e){}if(sj!==C.sj){applySeason();C.sj=sj}initT();initH();
   if([...$("tw").options].some(o=>o.value==tw)){$("tw").value=tw;renderT()}
   if([...$("hw").options].some(o=>o.value==hw)){$("hw").value=hw;renderH()}
   ui();renderN();if(location.hash=="#standings")drawStd();if(location.hash=="#players")renderPlayers()}catch(e){}}
