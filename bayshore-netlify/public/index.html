@@ -310,6 +310,12 @@ const adOf=r=>{const m=/\(\+(\d+)\)/.exec(r.hl||"");return m?+m[1]:0};
 const entK=(m,i)=>{let t=NaN;for(const v of[m.idt,m.sv,m.dt]){if(v&&/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v)){t=new Date(v).getTime();break}}if(!(t>0))t=typeof wkDate=="function"&&m.wk?wkDate(m.wk).getTime():0;return t+i};
 const rsFF=(d,r)=>{const W=S[d].wd||{};if(!W[r.a]&&!W[r.b])return null;if(S[d].m.some(m=>same(m,r.wk,r.a,r.b))||(S[d].p||[]).some(m=>same(m,r.wk,r.a,r.b)))return null;
  return W[r.a]&&W[r.b]?{w:null,l:[r.a,r.b]}:W[r.a]?{w:r.b,l:[r.a]}:{w:r.a,l:[r.b]}};
+// Byes on the schedule count as wins once the week's date arrives, and so does a scheduled match against a withdrawn player.
+// Season 31 weeks 1-10 came from the league spreadsheet, whose totals already include those byes.
+const BYEW=()=>S.season?0:10;
+const byeWins=d=>{const r=[];Object.keys(WK).map(Number).sort((a,b)=>a-b).forEach(w=>{if(w<=BYEW()||!arrived(w))return;pairs(w).forEach(p=>{const A=nm(d,p[0]),B=nm(d,p[1]);if(!A||!B)return;
+ if(isBye(d,p)){const o=A=="Bye"?B:A;if(o!="Bye"&&!wdAfter(d,o,w))r.push({wk:w,w:o,l:[],bye:1});return}
+ const l=fgl(d,w,A,B);if(l&&!rsHas(d,w,A,B))r.push({wk:w,a:A,b:B,w:l.length==1?(l[0]==A?B:A):null,l})})});return r};
 const hrBest=(P,f,k)=>P.reduce((a,p)=>p[f]>a[f]||(p[f]==a[f]&&p[k]<a[k])?p:a,P[0]);
 function compute(d){
  const P=BASE[d].map(r=>{const o=(S[d].pl||{})[r.n]||{},z=!!r.xn,g=z?0:r.w+r.l,need=r.h*g,pts=r.p/100*need;const h0=o.h!=null?o.h:r.h,ad=o.ad!=null?+o.ad||0:adOf(r);return{...r,h:h0,ad,lv:o.lv||r.lv,hl:h0+(ad?" (+"+ad+")":""),need,pts,inn:z?0:pts/r.bpi,bp:pts,bi:z?0:pts/r.bpi,on:100*g,op:r.ag/100*100*g,hrk:-1e15,mpk:-1e15}});
@@ -322,6 +328,7 @@ function compute(d){
   const hr=+m["r"+s]||0,mp=Math.round((m["q"+s]!=null?+m["q"+s]:hr/nd*100)*100)/100;if(hr>p.hr||(hr==p.hr&&ek<p.hrk)){p.hr=hr;p.hrk=ek}if(mp>p.mp||(mp==p.mp&&ek<p.mpk)){p.mp=mp;p.mpk=ek}
  })});
  (S[d].rs||[]).forEach(r=>{if(tw&&r.wk<=tw)return;const x=rsFF(d,r);if(!x)return;if(x.w){const p=f(x.w);if(p)p.w++}x.l.forEach(n=>{const p=f(n);if(p)p.l++})});
+ byeWins(d).forEach(x=>{if(tw&&x.wk<=tw)return;if(x.w){const p=f(x.w);if(p)p.w++}x.l.forEach(n=>{const p=f(n);if(p)p.l++})});
  (S[d].p||[]).filter(m=>m.pre).forEach(m=>{[["a","b"],["b","a"]].forEach(([s])=>{const p=f(m[s]);if(p&&innOf(m,s)>0){p.bp+=Math.min(m["s"+s],m["n"+s]);p.bi+=innOf(m,s)}})});
  P.sort((a,b)=>b.w-a.w||(b.w+b.l)-(a.w+a.l)||rt(b.pts,b.need)-rt(a.pts,a.need));
  return P;
@@ -640,7 +647,7 @@ function openPlayer(n,dv){const d=dv||ds,b=BASE[d].find(x=>x.n==n);if(!b)return;
  <div class="wkh" style="margin-top:10px">Match results</div>`+
  (sv.length?sv.map(m=>line(m)).join(""):'<div style="color:var(--mut);font-size:13px;padding:6px 0">No individual results entered yet.</div>')+
  S[d].rs.map(r=>[r,rsFF(d,r)]).filter(([r,x])=>x&&(r.a==n||r.b==n)).sort((x,y)=>x[0].wk-y[0].wk).map(([r,x])=>{const opp=r.a==n?r.b:r.a,won=x.w==n;return`<div class="pmr"><b>Week ${r.wk}</b> · vs ${opp} · <span class="${won?"pw":"pl"}">${won?"W":"L"}</span> forfeit<small>Make up not played · ${x.l.join(" and ")} withdrew from the league</small></div>`}).join("")+
- upcHTML(d,n)+(pd.length?'<div class="wkh">Entered · not counted yet</div>'+pd.map(m=>line(m,m.pre&&!arrived(m.wk)?"preplayed · BPI counted now · record counts from match day":"awaiting save")).join(""):"")+
+ byeWins(d).filter(x=>x.w==n||x.l.includes(n)).map(x=>x.bye?`<div class="pmr"><b>Week ${x.wk}</b> · Bye · <span class="pw">W</span><small>Bye week, counted as a win</small></div>`:`<div class="pmr"><b>Week ${x.wk}</b> · vs ${x.a==n?x.b:x.a} · <span class="${x.w==n?"pw":"pl"}">${x.w==n?"W":"L"}</span> forfeit<small>${x.l.join(" and ")} withdrew from the league</small></div>`).join("")+upcHTML(d,n)+(pd.length?'<div class="wkh">Entered · not counted yet</div>'+pd.map(m=>line(m,m.pre&&!arrived(m.wk)?"preplayed · BPI counted now · record counts from match day":"awaiting save")).join(""):"")+
  `${b.xn?(b.by?`<div class="wkh">Byes</div><div class="pmr"><b>${b.by} bye/forfeit win${b.by>1?"s":""}</b><small>Counted as win${b.by>1?"s":""}, as on the league spreadsheet.</small></div>`:""):b.w+b.l?`<div class="wkh">${!S.season&&TOTW[d]?"Season totals":"Earlier results (cumulative)"}</div><div class="pmr"><b>${!S.season&&TOTW[d]?"Season totals through Week "+TOTW[d]+" (league spreadsheet)":"Through the Week "+SEASON.base+" standings"}</b><small>${b.w}–${b.l} · ${b.w+b.l} games · Points ${b.p}% · BPI ${b.bpi} · Pts against ${b.ag}% · High run ${b.hr}<br>${!S.season&&TOTW[d]?"Any match results listed above from Weeks 1–"+TOTW[d]+" are already included in these totals.":"Individual match results for these games weren’t entered, so they’re shown as one cumulative line."}</small></div>`:""}`;
  $("pm").style.display="flex"}
 $("hot").onclick=e=>{const a=e.target.closest("a");if(a)openPlayer(a.dataset.n)};
