@@ -308,6 +308,11 @@ let ds="north",dh="north",dc="north";
 // When a score was entered: entry date, then the order it was saved in. Used to break high run ties (earlier wins).
 const adOf=r=>{const m=/\(\+(\d+)\)/.exec(r.hl||"");return m?+m[1]:0};
 const entK=(m,i)=>{let t=NaN;for(const v of[m.idt,m.sv,m.dt]){if(v&&/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v)){t=new Date(v).getTime();break}}if(!(t>0))t=typeof wkDate=="function"&&m.wk?wkDate(m.wk).getTime():0;return t+i};
+// Matches these players won also count as a win for the opponent they beat (the opponent's loss becomes a win).
+// The listed player's own won-lost record stays the same.
+const OPPW={north:["John Chisholm"]};
+const oppAw=(d,m)=>!!m.win&&(OPPW[d]||[]).includes(m[m.win]);
+const wonBy=(d,m,s)=>m.win===s||oppAw(d,m);
 const rsFF=(d,r)=>{const W=S[d].wd||{};if(!W[r.a]&&!W[r.b])return null;if(S[d].m.some(m=>same(m,r.wk,r.a,r.b))||(S[d].p||[]).some(m=>same(m,r.wk,r.a,r.b)))return null;
  return W[r.a]&&W[r.b]?{w:null,l:[r.a,r.b]}:W[r.a]?{w:r.b,l:[r.a]}:{w:r.a,l:[r.b]}};
 // Byes on the schedule count as wins once the week's date arrives, and so does a scheduled match against a withdrawn player.
@@ -329,7 +334,7 @@ function compute(d){
  const f=n=>P.find(p=>p.n===n);
  const tw=!S.season&&TOTW[d];S[d].m.forEach((m,mi)=>{if(tw&&(m.wk?m.wk<=tw:1))return;const ek=entK(m,mi);[["a","b"],["b","a"]].forEach(([s,o])=>{
   const p=f(m[s==="a"?"a":"b"]);const sc=m["s"+s],nd=m["n"+s],osc=m["s"+o],ond=m["n"+o];
-  p.w+=m.win===s?1:0;p.l+=m.win===s?0:1;
+  const wn=wonBy(d,m,s);p.w+=wn?1:0;p.l+=wn?0:1;
   p.pts+=Math.min(sc,nd);p.need+=nd;p.inn+=innOf(m,s);p.bp+=Math.min(sc,nd);p.bi+=innOf(m,s);
   p.op+=Math.min(osc,ond);p.on+=ond;
   const hr=+m["r"+s]||0,mp=Math.round((m["q"+s]!=null?+m["q"+s]:hr/nd*100)*100)/100;if(hr>p.hr||(hr==p.hr&&ek<p.hrk)){p.hr=hr;p.hrk=ek}if(mp>p.mp||(mp==p.mp&&ek<p.mpk)){p.mp=mp;p.mpk=ek}
@@ -646,7 +651,7 @@ function openPlayer(n,dv){const d=dv||ds,b=BASE[d].find(x=>x.n==n);if(!b)return;
  const mine=(L)=>L.filter(m=>m.a==n||m.b==n);
  const line=(m,tag)=>{const me=m.a==n,opp=me?m.b:m.a,pt=me?m.sa:m.sb,op=me?m.sb:m.sa,bpi=me?m.ba:m.bb,obpi=me?m.bb:m.ba,inn=me?m.ia:m.ib,hr=me?m.ra:m.rb,won=(m.win==="a")==me;
   const me2=me?"a":"b",ot=me?"b":"a",hb=x=>{const q=P.find(y=>y.n==x);return q&&q.h!=null?q.h:"—"},fr=(f,g)=>g!=null&&g!==""&&!isNaN(g)?`<span class="frc"><span>${f}</span><span>${g}</span></span>`:`<b>${f}</b>`,who=(x,f,g,w)=>`<span class="pp">${esc(x)} <span class="${w?"pw":"pl"}">${w?"W":"L"}</span> ${fr(f,g)}</span>`;
-  return`<div class="pmr"><b>${m.wk?"Week "+m.wk:"Makeup"}</b><div class="pmx">${who(n,pt,m["n"+me2],won)}<span class="vs">vs</span>${who(opp,op,m["n"+ot],!won)}</div><small>${inn>0?"Innings "+inn+" · ":""}BPI ${isFinite(+bpi)?(+bpi).toFixed(3):bpi} · High run ${hr}${obpi!=null&&obpi!==""?`&nbsp;&nbsp;/&nbsp;&nbsp;Opponent’s BPI ${isFinite(+obpi)?(+obpi).toFixed(3):esc(obpi)}`:""}${tag?" · "+tag:""}</small></div>`};
+  return`<div class="pmr"><b>${m.wk?"Week "+m.wk:"Makeup"}</b><div class="pmx">${who(n,pt,m["n"+me2],wonBy(d,m,me2))}<span class="vs">vs</span>${who(opp,op,m["n"+ot],wonBy(d,m,ot))}</div><small>${inn>0?"Innings "+inn+" · ":""}BPI ${isFinite(+bpi)?(+bpi).toFixed(3):bpi} · High run ${hr}${obpi!=null&&obpi!==""?`&nbsp;&nbsp;/&nbsp;&nbsp;Opponent’s BPI ${isFinite(+obpi)?(+obpi).toFixed(3):esc(obpi)}`:""}${oppAw(d,m)?" · Win also awarded to "+esc(m[m.win=="a"?"b":"a"]):""}${tag?" · "+tag:""}</small></div>`};
  const sv=mine(S[d].m).sort((x,y)=>(x.wk||99)-(y.wk||99)),pd=mine(S[d].p).sort((x,y)=>x.wk-y.wk);
  $("pmt").textContent=n+(S[d].wd[n]?" (forfeit)":"");
  $("pmb").innerHTML=`<div style="color:var(--mut);font-size:13px">${DN[d]} Division · Rank ${rk} · Level ${p.lv} · Base hcp ${p.h}${S[d].wd[n]?" · Withdrawn "+S[d].wd[n].dt:""}</div>
