@@ -215,6 +215,8 @@ table.dl{border-collapse:collapse;background:#fff;color:#000;font:700 14px/1.1 C
 #p-commish .dl input{width:100%;box-sizing:border-box;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;text-align:center;padding:5px 2px;margin:0}
 #p-commish .dl td.to input{min-width:58px}#p-commish .dl td.tn input{text-align:left;font-weight:400;min-width:110px}
 .dlf{display:flex;gap:14px;justify-content:space-between;margin-top:12px;min-width:560px}.dlf div{flex:1;border:1px solid #000;background:#fff;color:#000;text-align:center;font:800 24px/1.5 Calibri,Arial,sans-serif}.dlf b{display:block;font-size:13px;line-height:1.7;border-bottom:1px solid #000}
+#meb .mes{border-top:1px solid var(--bd);margin-top:12px;padding-top:8px}#meb .mes>b{font-size:15px}#meb .meg{display:grid;align-items:end;grid-template-columns:repeat(4,1fr);gap:6px}#meb .me3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#meb label{min-height:0}#meb button{padding:9px 14px;font-size:14px}#meb .men{font-weight:800;margin-top:8px}#meerr:empty{display:none}
+#metoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:92vw;background:#1f8a4c;color:#fff;font-weight:700;padding:12px 18px;border-radius:10px;z-index:60;display:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .dost{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}.dost button.on{outline:3px solid #ffc04d;outline-offset:1px}
 @media(min-width:561px){#p-commish .ctabs{grid-template-columns:repeat(15,1fr)}#p-commish .ctabs button:nth-child(-n+3){grid-column:span 5}}
 @media(max-width:560px){#p-commish .ctabs button:nth-child(n+4){grid-column:span 4}#p-commish .ctabs button:nth-child(n+7){grid-column:span 6}}
@@ -323,6 +325,7 @@ table.dl{border-collapse:collapse;background:#fff;color:#000;font:700 14px/1.1 C
 </div>
 </div>
 </div></section>
+<div class="modal" id="memodal"><div class="mbox" style="max-width:560px"><button class="mx" id="mex" aria-label="Close">×</button><h3 id="met"></h3><div id="meb"></div></div></div><div id="metoast" role="status"></div>
 <div class="modal" id="dumodal"><div class="mbox" style="max-width:420px"><button class="mx" id="dux">×</button><h3 id="dut"></h3><div id="dub"></div></div></div>
 <div class="modal" id="gomodal"><div class="mbox" style="max-width:460px"><button class="mx" id="gox">×</button><h3>Not ready to publish yet</h3><div id="gob"></div></div></div>
 <div class="modal" id="pm"><div class="mbox"><button class="mx" id="pmx">×</button><h3 id="pmt"></h3><div id="pmb"></div></div></div>
@@ -363,10 +366,10 @@ const rsFF=(d,r)=>{const W=S[d].wd||{};if(!r.ff&&!W[r.a]&&!W[r.b])return null;if
  if(r.ff)return r.ff=="*"?{w:null,l:[r.a,r.b],man:1}:{w:r.ff==r.a?r.b:r.a,l:[r.ff],man:1};
  return W[r.a]&&W[r.b]?{w:null,l:[r.a,r.b]}:W[r.a]?{w:r.b,l:[r.a]}:{w:r.a,l:[r.b]}};
 // ---------- Dues ----------
-// S.due: rm = dues per league match (half from each player), rb = dues per bye, c = weeks changed by hand
+// S.due: rm = dues per league match (half from each player), rb = dues per bye (rbv marks the one-time change from $20 to $15), c = weeks changed by hand
 // ("division|player|week" → {s:"p" paid, "o" owes, "x" blank; a: amount}), t = Total Owed typed in, n = notes.
 // Anything not in S.due.c is automatic: an entered match, a bye or a forfeit counts as paid.
-function duInit(){const D=S.due=S.due||{};if(D.rm==null)D.rm=30;if(D.rb==null)D.rb=20;D.c=D.c||{};D.t=D.t||{};D.n=D.n||{}}
+function duInit(){const D=S.due=S.due||{};if(D.rm==null)D.rm=30;if(D.rbv!==15){D.rb=15;D.rbv=15}D.c=D.c||{};D.t=D.t||{};D.n=D.n||{}}
 // Season 31 through week 11 as recorded on the league's Weekly Dues Ledger form: byes, and which of them (and which matches) were not marked paid.
 const BYE31={south:{1:"Louie Pastore",2:"Elliot Lipins",3:"Scott Robb",4:"Chris Cerverizzo",5:"Jeff Smith",6:"Bruce Payne"},north:{9:"Justin Muller",10:"Gene Mann",11:"Charles Maletta"}},
  DUE31={"south|Louie Pastore|1":{s:"p",a:15},"south|Elliot Lipins|2":{s:"p",a:15},"south|Scott Robb|3":{s:"p",a:15},"south|Chris Cerverizzo|4":{s:"p",a:15},"south|Jeff Smith|5":{s:"p",a:15},"south|Mike Brennan|7":{s:"p",a:15},
@@ -517,13 +520,18 @@ const innOf=(m,s)=>m["i"+s]>0?+m["i"+s]:m["b"+s]>0?m["s"+s]/m["b"+s]:0;
 const innTx=m=>(m.ia>0&&m.ib>0?"Inn "+m.ia+" / "+m.ib+" · ":"");
 function bpiLive(){[["a","sa","ia"],["b","sb","ib"]].forEach(([s,P,I])=>{const p=$(P).value,i=$(I).value;$("bp"+s).textContent=p!==""&&+i>0?"BPI "+(+p/+i).toFixed(3):""})}
 let ed=-1;
+// epk = the entered (not saved yet) or preplayed match being edited in the form: {d,wk,a,b}, or null.
+let epk=null;const epI=()=>epk?S[epk.d].p.findIndex(m=>same(m,epk.wk,epk.a,epk.b)):-1;
+// The new numbers for an edited match, keeping its week, dates and preplayed mark.
+const mKeep=(o,m)=>{const r={...m,wk:o.wk,ud:today()};["dt","idt","sv","pre"].forEach(k=>{if(o[k]!==undefined)r[k]=o[k]});
+ ["a","b"].forEach(s=>{const x=o.a==m.a?s:s=="a"?"b":"a";if(o["q"+x]!=null&&+o["r"+x]==+m["r"+s]&&+o["n"+x]==+m["n"+s])r["q"+s]=o["q"+x]});return r};
 const plus=(x,n)=>x.cx==n||x.cx=="*"?" (+)":"";
 const wl=w=>"Week "+w+(WK[w]?" · "+WK[w][0]:" · earlier week");
 const calWk=()=>{let c=0;const t=new Date();Object.keys(WK).forEach(w=>{const[mo,dd,y]=WK[w][0].split("/").map(Number);if(new Date(2000+y,mo-1,dd)<=t&&+w>c)c=+w});return c};
 const autoWk=d=>{const mx=Math.max(0,...compute(d).map(p=>p.w+p.l)),c=calWk();return c?Math.min(c,mx):(S[d].week||mx)};
 const arrived=w=>{if(!WK[w])return true;const[mo,d,y]=WK[w][0].split("/").map(Number);return new Date(2000+y,mo-1,d)<=new Date()};
 const rsHas=(d,w,A,B)=>S[d].rs.some(x=>same(x,w,A,B));
-function noteF(w){const f=w>0&&!arrived(w);$("fnote").innerHTML=f?`📅 Week ${w} (${WK[w][0]}) hasn’t been played yet. Results entered now are stored as <b>PREPLAYED</b> and won’t affect the standings until that match day.`:"";$("fnote").style.display=f?"":"none";if(ed<0)$("enter").textContent=f?"Enter Preplayed Match":"Enter Match"}
+function noteF(w){const f=w>0&&!arrived(w);$("fnote").innerHTML=f?`📅 Week ${w} (${WK[w][0]}) hasn’t been played yet. Results entered now are stored as <b>PREPLAYED</b> and won’t affect the standings until that match day.`:"";$("fnote").style.display=f?"":"none";if(ed<0&&!epk)$("enter").textContent=f?"Enter Preplayed Match":"Enter Match"}
 const today=()=>new Date().toLocaleDateString("en-US");
 const same=(m,w,A,B)=>m.wk==w&&((m.a==A&&m.b==B)||(m.a==B&&m.b==A));
 const avail=(d,w)=>{const ok=(A,B)=>!S[d].m.some(m=>same(m,w,A,B))&&!S[d].p.some(m=>same(m,w,A,B))&&!fgl(d,w,A,B)&&!ffOf(d,w,A,B);
@@ -532,10 +540,10 @@ const avail=(d,w)=>{const ok=(A,B)=>!S[d].m.some(m=>same(m,w,A,B))&&!S[d].p.some
  return base.concat(ex)};
 const stat=(t,ok)=>{$("status").textContent=t;$("status").className="pill"+(ok?" ok":"")};
 function setNames(){$("win").options[1].text=$("pa").value||"Player A";$("win").options[2].text=$("pb").value||"Player B"}
-function setMode(){const m=ed>=0?S[dc].m[ed]:null;
- $("emode").textContent=m?"✎ Editing saved result: "+(m.wk?"Week "+m.wk+" · ":"")+m.a+" vs "+m.b:"";
- $("enter").textContent=m?"Update Match":"Enter Match";$("clrf").textContent=m?"Cancel Edit":"Clear Form";$("wk").disabled=$("qm").disabled=!!m;setNames()}
-const clr=()=>{FLD.forEach(i=>$(i).value="");ed=-1;setMode();fillQM();bpiLive()};
+function setMode(){const m=ed>=0?S[dc].m[ed]:epk?S[dc].p[epI()]:null;
+ $("emode").textContent=m?"✎ Editing "+(epk?(m.pre?"preplayed":"entered")+" match: ":"saved result: ")+(m.wk?"Week "+m.wk+" · ":"")+m.a+" vs "+m.b:"";
+ $("enter").textContent=m?(epk&&m.pre?"Update Preplayed Match":"Update Match"):"Enter Match";$("clrf").textContent=m?"Cancel Edit":"Clear Form";$("wk").disabled=$("qm").disabled=!!m;setNames()}
+const clr=()=>{FLD.forEach(i=>$(i).value="");ed=-1;epk=null;setMode();fillQM();bpiLive()};
 function fillQM(){const w=+$("wk").value,d=dc,v=$("qm").value,l=w>0?avail(d,w):[];
  $("qm").innerHTML='<option value="">'+(w>0?(l.length?"— select a match —":"All Week "+w+" matches entered"):"— select a week first —")+'</option>'+l.map(([a,b])=>`<option value="${nm(d,a)}|${nm(d,b)}">${nm(d,a)} vs ${nm(d,b)}${rsHas(d,w,nm(d,a),nm(d,b))?" ↻ make up":""}</option>`).join("");$("qm").value=v;noteF(w)}
 const txt=m=>`${m.a} ${m.sa} – ${m.sb} ${m.b} <span style="color:var(--mut)">(W: ${m.win==="a"?m.a:m.b})</span>`;
@@ -556,9 +564,9 @@ function scrList(id,items,empty){const host=$(id),old=host.querySelector(".scr")
 function renderLists(){const s=S[dc];
  const pp=s.p.map((m,i)=>[m,i]),pend=pp.filter(([m])=>arrived(m.wk)),fut=pp.filter(([m])=>!arrived(m.wk)).sort((x,y)=>x[0].wk-y[0].wk);
  $("pcard").style.display=pend.length?"block":"none";
- scrList("plist",pend.map(([m,i])=>({k:"p|"+m.wk+"|"+m.a+"|"+m.b,row:`<span class="srf"><span><b>${m.pre?"PREPLAYED · ":""}Wk ${m.wk}</b> · ${m.a} ${m.sa} – ${m.sb} ${m.b}</span>${duBtn(dc,m.wk,m.a,m.b)}</span>`,html:`<div class="m"><span>${m.pre?'<b style="color:#6b7f95">PREPLAYED</b> · ':""}Week ${m.wk}: ${txt(m)}<br><span class="dm">${innTx(m)}BPI ${m.ba} / ${m.bb} · HR ${m.ra} / ${m.rb} · ${m.pre?"entered "+(m.idt||"")+" · ":""}not saved yet</span></span><span class="bt"><button class="sv" onclick="sp(${i})">Save</button><button class="cn" onclick="cp(${i})">Cancel</button></span></div>`})));
+ scrList("plist",pend.map(([m,i])=>({k:"p|"+m.wk+"|"+m.a+"|"+m.b,row:`<span class="srf"><span><b>${m.pre?"PREPLAYED · ":""}Wk ${m.wk}</b> · ${m.a} ${m.sa} – ${m.sb} ${m.b}</span>${duBtn(dc,m.wk,m.a,m.b)}</span>`,html:`<div class="m"><span>${m.pre?'<b style="color:#6b7f95">PREPLAYED</b> · ':""}Week ${m.wk}: ${txt(m)}<br><span class="dm">${innTx(m)}BPI ${m.ba} / ${m.bb} · HR ${m.ra} / ${m.rb} · ${m.pre?"entered "+(m.idt||"")+" · ":""}not saved yet</span></span><span class="bt"><button class="sv" onclick="sp(${i})">Save</button><button class="b2 sm" onclick="edp(${i})">Edit</button><button class="cn" onclick="cp(${i})">Cancel</button></span></div>`})));
  $("prcard").style.display=fut.length?"block":"none";
- scrList("prlist",fut.map(([m,i])=>({k:"q|"+m.wk+"|"+m.a+"|"+m.b,row:`<span class="srf"><span><b>Wk ${m.wk}</b> · ${m.a} ${m.sa} – ${m.sb} ${m.b}</span>${duBtn(dc,m.wk,m.a,m.b)}</span>`,html:`<div class="m"><span>Week ${m.wk} · ${WK[m.wk][0]}: ${txt(m)}<br><span class="dm">${innTx(m)}BPI ${m.ba} / ${m.bb} · HR ${m.ra} / ${m.rb} · entered ${m.idt||""} · counts from match day</span></span><span class="bt"><button class="cn" onclick="cp(${i})">Cancel</button></span></div>`})));
+ scrList("prlist",fut.map(([m,i])=>({k:"q|"+m.wk+"|"+m.a+"|"+m.b,row:`<span class="srf"><span><b>Wk ${m.wk}</b> · ${m.a} ${m.sa} – ${m.sb} ${m.b}</span>${duBtn(dc,m.wk,m.a,m.b)}</span>`,html:`<div class="m"><span>Week ${m.wk} · ${WK[m.wk][0]}: ${txt(m)}<br><span class="dm">${innTx(m)}BPI ${m.ba} / ${m.bb} · HR ${m.ra} / ${m.rb} · entered ${m.idt||""} · ${m.ud?"updated "+m.ud+" · ":""}counts from match day</span></span><span class="bt"><button class="b2 sm" onclick="edp(${i})">Edit</button><button class="cn" onclick="cp(${i})">Cancel</button></span></div>`})));
  const rl=rsList(dc),fl=ffList(dc);$("rcard").style.display=rl.length||fl.length?"block":"none";
  scrList("rlist",rl.map(x=>({k:"r|"+x.wk+"|"+x.a+"|"+x.b,row:`<span class="srf"><span><b>Wk ${x.wk}</b> · ${x.a}${plus(x,x.a)} vs ${x.b}${plus(x,x.b)}${x.pend?' <span class="dm">· awaiting save</span>':""}</span>${x.pend?"":ffB(dc,x)}</span>`,html:`<div class="m"><span>${wl(x.wk)}: ${x.a}${plus(x,x.a)} vs ${x.b}${plus(x,x.b)}<br><span class="dm">${x.pend?"Result entered · awaiting save":"Marked make up "+x.dt}</span></span><span class="bt"><button class="cn" onclick="unrs(${x.i})">Remove</button></span></div>`})).concat(fl.map(x=>({grp:"Forfeited",k:"f|"+x.wk+"|"+x.a+"|"+x.b,row:`<span class="srf"><span><b>Wk ${x.wk}</b> · ${x.a} vs ${x.b}<br><span class="dm">${ffTx(x.x)}</span></span>${ffB(dc,x)}</span>`,html:`<div class="m"><span>${wl(x.wk)}: ${x.a} vs ${x.b}<br><span class="dm">${ffTx(x.x)} · entered ${x.ffd||""}</span></span><span class="bt">${duBtn(dc,x.wk,x.a,x.b)}</span></div>`}))));
  {const M=duInfo(dc),L=Object.entries(M).filter(([,x])=>x.k=="bye").map(([k,x])=>({...x,n:k.split("|")[0],w:+k.split("|")[1]})).sort((x,y)=>x.w-y.w);
@@ -580,12 +588,14 @@ $("psel").onchange=renderPS;
 function initC(){setDv("dv-c",dc);
  $("wk").innerHTML='<option value="">— select week —</option>'+[...new Set([...Object.keys(WK).map(Number),...["south","north"].flatMap(d=>S[d].rs.map(x=>+x.wk))])].sort((a,b)=>a-b).map(w=>`<option value="${w}">${wl(w)}</option>`).join("");
  $("wk").value=cw;clr();stat("No match entered yet");ui()}
-window.sp=i=>{const s=S[dc],m=s.p.splice(i,1)[0];m.sv=today();m.dt=m.pre?(m.idt||m.sv):m.sv;s.m.push(m);save();ui();stat("✔ Saved: "+(m.win==="a"?m.a+" def. "+m.b:m.b+" def. "+m.a),1)};
-$("svall").onclick=()=>{const s=S[dc],go=s.p.filter(m=>arrived(m.wk));if(!go.length)return;const t=today();s.p=s.p.filter(m=>!arrived(m.wk));go.forEach(m=>{m.sv=t;m.dt=m.pre?(m.idt||m.sv):m.sv;s.m.push(m)});save();ui();stat("✔ Saved "+go.length+" match"+(go.length>1?"es":""),1)};
-window.cp=i=>{const m=S[dc].p.splice(i,1)[0];duClr(dc,m.wk,m.a,m.b);save();ui();stat("Entry cancelled · match is available again")};
-window.edt=i=>{const m=S[dc].m[i];clr();ed=i;$("wk").value=m.wk||"";fillQM();
+window.sp=i=>{if(epk)clr();const s=S[dc],m=s.p.splice(i,1)[0];m.sv=today();m.dt=m.pre?(m.idt||m.sv):m.sv;s.m.push(m);save();ui();stat("✔ Saved: "+(m.win==="a"?m.a+" def. "+m.b:m.b+" def. "+m.a),1)};
+$("svall").onclick=()=>{if(epk)clr();const s=S[dc],go=s.p.filter(m=>arrived(m.wk));if(!go.length)return;const t=today();s.p=s.p.filter(m=>!arrived(m.wk));go.forEach(m=>{m.sv=t;m.dt=m.pre?(m.idt||m.sv):m.sv;s.m.push(m)});save();ui();stat("✔ Saved "+go.length+" match"+(go.length>1?"es":""),1)};
+window.cp=i=>{if(epk)clr();const m=S[dc].p.splice(i,1)[0];duClr(dc,m.wk,m.a,m.b);save();ui();stat("Entry cancelled · match is available again")};
+window.edt=i=>{const m=S[dc].m[i];clr();ed=i;edFill(m)};
+window.edp=i=>{const m=S[dc].p[i];clr();epk={d:dc,wk:m.wk,a:m.a,b:m.b};edFill(m)};
+const edFill=m=>{$("wk").value=m.wk||"";fillQM();
  $("pa").value=m.a;$("pb").value=m.b;["sa","sb","ra","rb","na","nb","win"].forEach(k=>$(k).value=m[k]);["a","b"].forEach(s=>{const n=innOf(m,s);$("i"+s).value=n>0?Math.round(n):""});bpiLive();
- setMode();$("qm").innerHTML=`<option>${m.a} vs ${m.b}</option>`;stat("Editing · change the results, then press Update Match");$("entry").scrollIntoView({behavior:"smooth"})};
+ setMode();$("qm").innerHTML=`<option>${m.a} vs ${m.b}</option>`;stat("Editing · change the results, then press "+$("enter").textContent);$("entry").scrollIntoView({behavior:"smooth"})};
 window.rm=async i=>{if(!await askC("Delete this saved match? It will become available to enter again."))return;clr();const m=S[dc].m.splice(i,1)[0];duClr(dc,m.wk,m.a,m.b);save();ui();stat("Match deleted")};
 $("week").onchange=()=>{S[dc].week=$("week").value;save();refresh()};$("asof").onchange=()=>{S[dc].asof=$("asof").value;save();refresh()};
 $("clear").onclick=async()=>{const s=S[dc];if((s.m.length||s.p.length)&&await askC("Remove all saved and entered "+DN[dc]+" matches?")){s.m=[];s.p=[];save();clr();ui();stat("No match entered yet")}};
@@ -602,9 +612,11 @@ $("enter").onclick=()=>{
  else if([m.sa,m.sb,m.na,m.nb].some(isNaN))err="Enter the goal score and final score for both players";
  else if(!(m.ia>0)||!(m.ib>0))err="Enter innings for both players";else if(!m.win)err="Select the winner";
  if(err){stat("⚠ "+err);return}
- if(ed>=0){const o=S[dc].m[ed];m.wk=o.wk;m.dt=o.dt;m.ud=today();S[dc].m[ed]=m;save();clr();ui();stat("✔ Match updated",1);return}
+ if(ed>=0){const o=S[dc].m[ed];S[dc].m[ed]=mKeep(o,m);save();clr();ui();stat("✔ Match updated",1);return}
+ if(epk){const i=epI();if(i<0){clr();ui();stat("⚠ That match is no longer in the entered list, so nothing was changed");return}
+  const o=S[dc].p[i];S[dc].p[i]=mKeep(o,m);save();clr();ui();stat(o.pre?"✔ Preplayed match updated · it counts from Week "+o.wk+" match day":"✔ Match updated · press Save below to record it",1);return}
  m.wk=+$("wk").value;m.idt=today();m.pre=!arrived(m.wk);S[dc].p.push(m);save();clr();ui();stat(m.pre?"✔ Preplayed match stored · it can be saved once Week "+m.wk+" has been played":"✔ Match entered · press Save below to record it, or Cancel",1)};
-$("clrf").onclick=()=>{clr();stat(ed>=0?"Edit cancelled":"Form cleared")};
+$("clrf").onclick=()=>{const e=ed>=0||epk;clr();stat(e?"Edit cancelled":"Form cleared")};
 const TW=[10,11,12,13,14,15,16,17];
 const tkey=(d,A,B)=>d+"|"+A+"|"+B;
 const tdef=(d,A,B,last)=>/Scott Robb/.test(A+"|"+B)?{t:"other",o:"7:00"}:d=="north"?{t:last?"9:00":"6:30",o:""}:{t:"9:00",o:""};
@@ -685,9 +697,9 @@ async function ffTog(d,w,A,B){const f=()=>S[d].rs.findIndex(r=>same(r,w,A,B));le
  save();ui();renderT();renderSched()}
 const rsList=d=>S[d].rs.map((r,i)=>({...r,i})).filter(r=>!S[d].m.some(m=>same(m,r.wk,r.a,r.b))&&!rsFF(d,r)).map(r=>({...r,pend:S[d].p.some(m=>same(m,r.wk,r.a,r.b))})).sort((x,y)=>x.wk-y.wk);
 window.unrs=i=>{S[dc].rs.splice(i,1);save();ui()};
-$("resch").onclick=async()=>{const v=$("qm").value;if(!v||ed>=0){stat("⚠ Choose a week and a scheduled match to mark as a make up");return}
+$("resch").onclick=async()=>{const v=$("qm").value;if(!v||ed>=0||epk){stat("⚠ Choose a week and a scheduled match to mark as a make up");return}
  const[a,b]=v.split("|"),w=+$("wk").value,cx=await askMu(a,b);if(!cx)return;if(!rsHas(dc,w,a,b))S[dc].rs.push({wk:w,a,b,dt:today(),cx});save();clr();ui();stat("↻ Marked make up: "+a+" vs "+b,1)};
-$("reschall").onclick=async()=>{const w=+$("wk").value;if(ed>=0||!w){stat("⚠ Choose a week first");return}
+$("reschall").onclick=async()=>{const w=+$("wk").value;if(ed>=0||epk||!w){stat("⚠ Choose a week first");return}
  const l=avail(dc,w).filter(([x,y])=>!rsHas(dc,w,nm(dc,x),nm(dc,y)));if(!l.length){stat("Nothing left to mark for Week "+w);return}
  if(!await askC("Mark the "+l.length+" unplayed Week "+w+" match"+(l.length>1?"es":"")+" as make ups?"))return;
  l.forEach(([x,y])=>S[dc].rs.push({wk:w,a:nm(dc,x),b:nm(dc,y),dt:today()}));save();clr();ui();stat("↻ Marked "+l.length+" match"+(l.length>1?"es":"")+" as make ups",1)};
@@ -970,7 +982,7 @@ $("nsmake").onclick=async()=>{const ns=S.ns;if(!ns||!ns.gen)return nst("⚠ Gene
  const g=ns.gen,mkr=p=>({n:p.n,lv:p.lv,hl:String(p.h),h:p.h,w:0,l:0,p:0,bpi:1,ag:0,mp:0,hr:0,b0:p.b0||1}),ks=Object.keys(g.WK).map(Number),num=ns.num;
  S.season={num,start:ns.start,BASE:{south:ns.south.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(mkr),north:ns.north.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(mkr)},PLS:g.PLS,WK:g.WK,TW:ks,HW:ks};
  const fr=()=>({m:[],p:[],rs:[],pl:{},pld:null,wd:{},week:0,asof:today()});
- S.south=fr();S.north=fr();S.t={draft:{},pub:{},pubd:{}};S.h={draft:{},pub:{},pubd:{},pre:{}};S.due={rm:S.due.rm,rb:S.due.rb};duInit();delete S.ns;save();
+ S.south=fr();S.north=fr();S.t={draft:{},pub:{},pubd:{}};S.h={draft:{},pub:{},pubd:{},pre:{}};S.due={rm:S.due.rm,rb:S.due.rb,rbv:S.due.rbv};duInit();delete S.ns;save();
  hed={};ed=-1;applySeason();initT();initH();initC();renderNS();nst("✔ Season "+num+" created — standings and schedule updated",1)};
 const IMP={items:[],busy:false};
 const lev=(a,b)=>{const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[m][n]};
@@ -1168,10 +1180,10 @@ function simgFlyer(w){
  const cell=(t,st,at)=>`<div ${at||""} style="display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;box-sizing:border-box;border-right:${GL};${st||""}">${t}</div>`,pa=(d,x)=>`data-pn="${esc(x)}" data-pd="${d}"`;
  const gtxt=(g,p)=>g+(p?" (+"+p+")":""),hb=p=>p.h+(p.ad?" (+"+p.ad+")":"");
  const row=(d,A,B,x,tag,hl,str)=>{const a=P(d,A),b=P(d,B),bg=str?"#b9f0ff":hl?"#fff7a8":n++%2?"#dfe6f2":"#fff",dv=str?(hl?"Stream "+String(tag).replace(/\s*pm$/i,""):"Stream"):tag||DN[d];if(str||hl)n++;
-  return`<div style="${RW};background:${bg}">`+
+  return`<div data-rd="${d}" data-ra="${esc(A)}" data-rb="${esc(B)}" style="${RW};background:${bg}">`+
   cell(esc(dv),hl?"background:#fff200;color:#000"+(str?";font-size:12px":""):str?"background:#00a3e0;color:#fff":"color:"+(d=="north"?BL:"#d2381f"))+cell(esc(a.lv),"color:"+BL)+cell(esc(A)+" ("+a.hr+")","color:"+NM,pa(d,A))+cell(hb(a),"color:"+RD)+cell(x?x.tbd?"TBD":gtxt(x.g-x.pa,x.pa):"","color:"+BL)+cell("vs","color:"+RD+";font-size:13px")+cell(esc(B)+" ("+b.hr+")","color:"+NM,pa(d,B))+cell(hb(b),"color:"+RD)+cell(x?x.tbd?"TBD":gtxt(x.g-x.pb,x.pb):"","color:"+BL)+cell(esc(b.lv),"color:"+BL+";border-right:none")+`</div>`};
  const bye=(d,A,lb)=>{const a=P(d,A),bg=n++%2?"#dfe6f2":"#fff";
-  return`<div style="${RW};background:${bg}">`+cell("","")+cell(esc(a.lv),"color:"+BL)+cell(esc(A)+" ("+a.hr+")","color:"+NM,pa(d,A))+cell(hb(a),"color:"+RD)+cell("","")+cell("vs","color:"+RD+";font-size:13px")+cell(lb||"Bye ($20)","color:"+NM)+cell("N/A","color:"+RD)+cell("","")+cell("N/A","color:"+BL+";border-right:none")+`</div>`};
+  return`<div data-rd="${d}" data-ra="${esc(A)}" style="${RW};background:${bg}">`+cell("","")+cell(esc(a.lv),"color:"+BL)+cell(esc(A)+" ("+a.hr+")","color:"+NM,pa(d,A))+cell(hb(a),"color:"+RD)+cell("","")+cell("vs","color:"+RD+";font-size:13px")+cell(lb||"Bye ($20)","color:"+NM)+cell("N/A","color:"+RD)+cell("","")+cell("N/A","color:"+BL+";border-right:none")+`</div>`};
  const sec=t=>`<div style="background:#ec0821;color:#fff200;font:700 15px/22px Arial,Helvetica,sans-serif;text-align:center;height:24px;line-height:24px;box-sizing:border-box;margin:-1px -1px 0;position:relative">${t}</div>`;
  const ms=tmatches(w).map(m=>{const x=(S.t.pub[w]||{})[m.k]||{t:"",o:""},a=P(m.d,m.A),b=P(m.d,m.B);const e=teff(x),ts=tslot(e);return{...m,str:!!stm(w)[m.k],sl:ts||(e?"alt":"9:00"),alt:!ts&&e?e:"",oth:x.t=="other"&&ts?fmtT(e):"",s:Math.min(lvI(a.lv),lvI(b.lv))}});
  const body=sl=>ms.filter(m=>m.sl==sl).sort((x,y)=>(x.d==y.d?0:x.d=="north"?-1:1)||x.s-y.s).map(m=>row(m.d,m.A,m.B,hx(w,m.d,m.A,m.B),m.oth,!!m.oth,m.str)).join("");
@@ -1206,6 +1218,8 @@ const SPROW="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQD
 const simgSig=(w)=>JSON.stringify([w,stm(w),S.t.pub[w],S.h.pub[w],!!S.t.draft[w],!!S.h.draft[w],S.south.rs,S.north.rs,S.south.p.length,S.north.p.length]);
 let simgBlob=null;
 const simgHot=st=>{const pn=st.firstChild,pr=pn.getBoundingClientRect();return[...pn.querySelectorAll("[data-pn]")].map(c=>{const r=c.getBoundingClientRect();return`<a class="pn shot" role="button" tabindex="0" title="View match results" data-n="${esc(c.dataset.pn)}" data-d="${c.dataset.pd}" style="left:${(r.left-pr.left)/pr.width*100}%;top:${(r.top-pr.top)/pr.height*100}%;width:${r.width/pr.width*100}%;height:${r.height/pr.height*100}%"></a>`}).join("")};
+// Commish images only: each row is tappable and opens the match editor (a bye opens its dues).
+const rowHot=(st,w)=>{const pn=st.firstChild,pr=pn.getBoundingClientRect();return[...pn.querySelectorAll("[data-ra]")].map(c=>{const r=c.getBoundingClientRect(),x=c.dataset,t=x.rb?x.ra+" vs "+x.rb:x.ra+" bye";return`<a class="mhot shot" role="button" tabindex="0" title="Edit ${esc(t)}" aria-label="Edit ${esc(t)}" data-d="${x.rd}" data-w="${x.rw||w}" data-a="${esc(x.ra)}" data-b="${esc(x.rb||"")}" style="left:${(r.left-pr.left)/pr.width*100}%;top:${(r.top-pr.top)/pr.height*100}%;width:${r.width/pr.width*100}%;height:${r.height/pr.height*100}%"></a>`}).join("")};
 async function simgGo(tab){
  const pub=tab=="p",w=pub?cw:+$(tab=="t"?"tw":"hw").value,bid=pub?"pschbox":tab=="t"?"timgbox":"himgbox",box=$(bid);if(box.dataset.on=="1"){boxClear(bid);return}if(!pub)boxClear(tab=="t"?"himgbox":"timgbox");pressSet(bid,true);box.dataset.w=w;
  const wrap=h=>pub?`<div style="margin-top:8px">${h}</div>`:`<div class="sec">${h}</div>`;
@@ -1213,10 +1227,10 @@ async function simgGo(tab){
  if(pr.length){box.innerHTML=wrap(`<div class="warn" style="font-size:14px;padding:8px 12px">⚠ The schedule image cannot be created for Week ${w} because ${pr.join(", and ")}.</div>`);box.dataset.sig="";if(!pub){boxClear(bid);goPop(w,pr)}return}
  box.innerHTML=wrap(pub?`<div class="dm" style="text-align:center">Creating the Week ${w} schedule image…</div>`:`<div class="btns" style="justify-content:space-between;align-items:center"><h1>Week ${w} Schedule Image</h1><span class="pill" id="simgst">Creating image…</span></div>`);
  const st=document.createElement("div");st.style.cssText="position:absolute;left:-12000px;top:0";st.className="imgroot";st.innerHTML=simgFlyer(w);document.body.appendChild(st);
- try{const c=await html2canvas(st.firstChild,{scale:2,backgroundColor:"#ec0821",useCORS:true}),hot=simgHot(st);
+ try{const c=await html2canvas(st.firstChild,{scale:2,backgroundColor:"#ec0821",useCORS:true}),hot=pub?simgHot(st):rowHot(st,w);
   const blob=await new Promise(r=>c.toBlob(r,"image/png"));if(box.dataset.on!="1"||+box.dataset.w!==w){st.remove();return}simgBlob={w,blob};
   const pid=bid+"png",mid=bid+"msg";
-  box.innerHTML=wrap(`<div class="btns" style="justify-content:space-between;align-items:center">${pub?`<b>Week ${w} Schedule</b>`:`<h1>Week ${w} Schedule Image</h1>`}<button class="b2" id="${pid}">PNG</button></div><div style="position:relative;margin-top:10px;border:1px solid var(--bd);border-radius:6px;overflow:hidden"><img src="${c.toDataURL("image/png")}" alt="Week ${w} schedule" style="width:100%;height:auto;display:block"><div style="position:absolute;inset:0">${hot}</div></div><div class="dm" style="margin-top:6px">👆 Tap a player’s name on the image to see their match results.</div><div id="${mid}" class="dm" style="margin-top:4px">Press PNG to download this image.</div>`);
+  box.innerHTML=wrap(`<div class="btns" style="justify-content:space-between;align-items:center">${pub?`<b>Week ${w} Schedule</b>`:`<h1>Week ${w} Schedule Image</h1>`}<button class="b2" id="${pid}">PNG</button></div><div style="position:relative;margin-top:10px;border:1px solid var(--bd);border-radius:6px;overflow:hidden"><img src="${c.toDataURL("image/png")}" alt="Week ${w} schedule" style="width:100%;height:auto;display:block"><div style="position:absolute;inset:0">${hot}</div></div><div class="dm" style="margin-top:6px">👆 ${pub?"Tap a player’s name on the image to see their match results.":"Tap any match on the image to edit its time, handicap or score, or to make it a make up."}</div><div id="${mid}" class="dm" style="margin-top:4px">Press PNG to download this image.</div>`);
   box.dataset.sig=simgSig(w);
   $(pid).onclick=async()=>{const ok=await dlBlob("bayshore-s"+SEASON.num+"-week-"+w+"-schedule.png",blob);$(mid).textContent=ok?"✔ PNG saved":"⚠ The file wasn’t saved — try again"}
  }catch(e){box.innerHTML=wrap(`<div class="warn" style="font-size:14px;padding:8px 12px">⚠ The schedule image couldn’t be drawn (${esc(e&&e.message||e)}). Check your internet connection and try again.</div>`)}
@@ -1265,7 +1279,7 @@ async function snGo(keep,sch){const bid=sch?"tsnbox":"snbox",box=$(bid);if(!keep
  try{await Promise.all([...st.querySelectorAll("img")].map(i=>i.decode?i.decode().catch(()=>{}):0));
   const c0=await html2canvas(st.firstChild,{scale:SN_W/1280,width:1280,height:720,backgroundColor:"#050a1c",useCORS:true});
   const {blob,canvas:c}=await snJpeg(c0);if(box.dataset.on!="1"){st.remove();return}snBlob=blob;snCanvas=c;const snUrl=URL.createObjectURL(blob);
-  box.innerHTML=head("")+`<div class="btns" style="margin:8px 0"><button class="b2" id="snpng">Download Image</button>${sch?"":`<button class="b2" id="snadd">Add to News Flash Post</button>`}</div><img id="snimg" src="${snUrl}" alt="Streaming match image" style="width:100%;max-width:720px;height:auto;display:block;border:1px solid var(--bd);border-radius:8px"><div class="dm" style="margin-top:4px">3840 × 2160 JPEG · ${(blob.size/1048576).toFixed(2)} MB</div><div id="snmsg" class="dm" style="margin-top:6px">${sch?"Press Download Image to save this picture. Tap and hold the image to save it on an iPad or phone.":"Download Image saves the picture. “Add to News Flash Post” attaches it to the post above so it shows on the home page when you press Post News Flash."}</div></div>`;
+  box.innerHTML=head("")+`<div class="btns" style="margin:8px 0"><button class="b2" id="snpng">Download Image</button>${sch?"":`<button class="b2" id="snadd">Add to News Flash Post</button>`}</div><img id="snimg" class="mhot" role="button" tabindex="0" title="Edit ${esc(m.A)} vs ${esc(m.B)}" data-d="${m.d}" data-w="${w}" data-a="${esc(m.A)}" data-b="${esc(m.B)}" src="${snUrl}" alt="Streaming match image" style="width:100%;max-width:720px;height:auto;display:block;border:1px solid var(--bd);border-radius:8px;cursor:pointer"><div class="dm" style="margin-top:4px">👆 Tap the image to edit this match.</div><div class="dm" style="margin-top:4px">3840 × 2160 JPEG · ${(blob.size/1048576).toFixed(2)} MB</div><div id="snmsg" class="dm" style="margin-top:6px">${sch?"Press Download Image to save this picture. Tap and hold the image to save it on an iPad or phone.":"Download Image saves the picture. “Add to News Flash Post” attaches it to the post above so it shows on the home page when you press Post News Flash."}</div></div>`;
   if(box.querySelector("#snsel"))box.querySelector("#snsel").onchange=e=>{snIdx=+e.target.value;snGo(true,sch)};
   box.dataset.sig=snSig(sch);
   box.querySelector("#snpng").onclick=async()=>{const ok=await dlBlob("bayshore-s"+SEASON.num+"-week-"+w+"-stream-notice.jpg",snBlob);box.querySelector("#snmsg").textContent=ok?"✔ Image saved":"⚠ The file wasn’t saved — tap and hold the image to save it"};
@@ -1287,7 +1301,7 @@ function mkpHTML(){
  const COLS="232px 60px 232px 100px",cs="border:2px solid #555;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;";
  const cell=(t,st)=>`<div style="${cs}${st||""}">${t}</div>`;
  const col=(d,bg)=>{const L=rsList(d);let n=0;
-  const rows=L.length?L.map(r=>{const c=n++%2?"#e4e4e4":"#fff";return`<div style="display:grid;grid-template-columns:${COLS};height:36px;background:${c};font:700 22px/1 Arial,Helvetica,sans-serif;color:#222">`+cell(esc(r.a)+plus(r,r.a))+cell("vs")+cell(esc(r.b)+plus(r,r.b))+cell(r.wk,"font-size:24px")+`</div>`}).join(""):`<div style="height:36px;background:#fff;font:700 20px/36px Arial,Helvetica,sans-serif;color:#555;text-align:center">No make-up matches</div>`;
+  const rows=L.length?L.map(r=>{const c=n++%2?"#e4e4e4":"#fff";return`<div data-rd="${d}" data-ra="${esc(r.a)}" data-rb="${esc(r.b)}" data-rw="${r.wk}" style="display:grid;grid-template-columns:${COLS};height:36px;background:${c};font:700 22px/1 Arial,Helvetica,sans-serif;color:#222">`+cell(esc(r.a)+plus(r,r.a))+cell("vs")+cell(esc(r.b)+plus(r,r.b))+cell(r.wk,"font-size:24px")+`</div>`}).join(""):`<div style="height:36px;background:#fff;font:700 20px/36px Arial,Helvetica,sans-serif;color:#555;text-align:center">No make-up matches</div>`;
   return`<div style="width:624px;display:flex;flex-direction:column"><div style="height:56px;background:${bg};border:2px solid #ddd;color:#fff;font:italic 900 40px/52px Arial,Helvetica,sans-serif;text-align:center;text-shadow:2px 2px 3px #000">${DN[d]} Division</div>
   <div style="display:grid;grid-template-columns:${COLS};height:38px;background:#d9d9d9;font:700 23px/1 Arial,Helvetica,sans-serif;color:#222"><div style="${cs}">Player</div><div style="${cs}">vs</div><div style="${cs}">Player</div><div style="${cs}">Week #</div></div>${rows}${d=="north"?'<div style="flex:1;background:#000"></div>':""}</div>`};
  const msg=`<div style="flex:1;min-height:170px;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 24px"><div style="color:#fff;font:italic 900 42px/1.25 Arial,Helvetica,sans-serif">Get’em Played or Lose Them To Forfeits !!!!</div><div style="color:#fff200;font:italic 700 25px/1.2 Arial,Helvetica,sans-serif;margin-top:18px">(+) Indicates which player that cancelled</div></div>`;
@@ -1305,11 +1319,11 @@ async function mkpGo(bid){const box=$(bid);
  if(!rsList("north").length&&!rsList("south").length){box.innerHTML='<div class="warn" style="font-size:14px;padding:8px 12px">There are no make up matches to put on a Make Up List.</div>';box.dataset.sig="";return}
  box.innerHTML='<div class="dm" style="margin-top:10px">Creating the Make Up List image…</div>';
  const st=document.createElement("div");st.style.cssText="position:absolute;left:-12000px;top:0";st.className="imgroot";st.innerHTML=mkpHTML();document.body.appendChild(st);
- try{const c=await html2canvas(st.firstChild,{scale:2,backgroundColor:"#000",useCORS:true}),blob=await new Promise(r=>c.toBlob(r,"image/png")),url=c.toDataURL("image/png");
+ try{const c=await html2canvas(st.firstChild,{scale:2,backgroundColor:"#000",useCORS:true}),blob=await new Promise(r=>c.toBlob(r,"image/png")),url=c.toDataURL("image/png"),edt=bid!="mkpbox2",hot=edt?rowHot(st,0):"";
   if(box.dataset.on!="1"){st.remove();return}
-  box.innerHTML=`<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><div class="btns" style="justify-content:space-between;align-items:center"><b>Make Up List</b><span class="btns"><button class="b2" id="mkppng-${bid}">PNG</button><button class="b2" id="mkpprt-${bid}">Print</button></span></div><img src="${url}" alt="Make Up List" style="width:100%;height:auto;display:block;margin-top:8px;border:1px solid var(--bd);border-radius:6px"><div id="mkpmsg-${bid}" class="dm" style="margin-top:6px">PNG downloads the image. Print opens your printer. You can also tap and hold the image to save it.</div></div>`;
+  box.innerHTML=`<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><div class="btns" style="justify-content:space-between;align-items:center"><b>Make Up List</b><span class="btns"><button class="b2" id="mkppng-${bid}">PNG</button><button class="b2" id="mkpprt-${bid}">Print</button></span></div>${edt?`<div style="position:relative;margin-top:8px"><img src="${url}" alt="Make Up List" style="width:100%;height:auto;display:block;box-sizing:border-box;border:1px solid var(--bd);border-radius:6px"><div style="position:absolute;inset:0">${hot}</div></div><div class="dm" style="margin-top:6px">👆 Tap any match on the image to enter its score or a forfeit.</div>`:`<img src="${url}" alt="Make Up List" style="width:100%;height:auto;display:block;margin-top:8px;border:1px solid var(--bd);border-radius:6px">`}<div id="mkpmsg-${bid}" class="dm" style="margin-top:6px">PNG downloads the image. Print opens your printer.${edt?"":" You can also tap and hold the image to save it."}</div></div>`;
   box.dataset.sig=mkpSig();
-  $("mkppng-"+bid).onclick=async()=>{const ok=await dlBlob("bayshore-s"+SEASON.num+"-make-up-list.png",blob);$("mkpmsg-"+bid).textContent=ok?"✔ PNG saved":"⚠ The file wasn’t saved — tap and hold the image to save it"};
+  $("mkppng-"+bid).onclick=async()=>{const ok=await dlBlob("bayshore-s"+SEASON.num+"-make-up-list.png",blob);$("mkpmsg-"+bid).textContent=ok?"✔ PNG saved":"⚠ The file wasn’t saved — "+(edt?"try again":"tap and hold the image to save it")};
   $("mkpprt-"+bid).onclick=()=>{const w=document.createElement("div");w.id="mkpwrap";w.innerHTML=`<img src="${url}" style="width:100%;display:block">`;document.body.appendChild(w);document.body.classList.add("mkp");
    const done=()=>{document.body.classList.remove("mkp");w.remove();window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);
    try{window.print()}catch(e){done();$("mkpmsg-"+bid).textContent="⚠ Printing isn’t available here — download the PNG and print it"}}
@@ -1321,7 +1335,7 @@ $("mkprint").onclick=()=>mkpToggle("mkpbox");$("tmkb").onclick=()=>mkpToggle("tm
 window.ctab=x=>{try{sessionStorage.bsct=x}catch(e){}document.querySelectorAll("#ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==x));document.querySelectorAll(".cpane").forEach(p=>p.classList.toggle("on",p.dataset.t==x));if(x=="nsn"&&window.__ready)renderNS()};
 $("ctabs").onclick=e=>{const x=e.target.dataset.t;if(x)ctab(x)};
 {const c0=window.ctab;const wkSync=x=>{const l=lwGet();if(!l)return;
-  if(x=="res"){if(ed<0&&wkHas("wk",l)&&+$("wk").value!=l){$("wk").value=l;$("wk").onchange()}}
+  if(x=="res"){if(ed<0&&!epk&&wkHas("wk",l)&&+$("wk").value!=l){$("wk").value=l;$("wk").onchange()}}
   else if(x=="tim"){if(wkHas("tw",l)&&+$("tw").value!=l){$("tw").value=l;renderT()}}
   else if(x=="han"){if(wkHas("hw",l)&&+$("hw").value!=l){$("hw").value=l;renderH()}}};
  window.ctab=x=>{try{wkSync(x)}catch(e){}c0(x);document.querySelectorAll("#clm button").forEach(b=>b.classList.toggle("on",b.dataset.t==x))};
@@ -1444,6 +1458,83 @@ function scPrint(L){if(!L.length)return;const old=$("scwrap");if(old)old.remove(
  const go=()=>{try{window.print()}catch(e){done()}};const im=wr.querySelector("img");if(im&&!im.complete){im.onload=go;im.onerror=go}else go()}
 $("scbtn").onclick=()=>{const b=$("scbox");if(b.dataset.on=="1"){b.dataset.on="";b.innerHTML="";$("scbtn").classList.remove("pressed");return}b.dataset.on="1";$("scbtn").classList.add("pressed");scRender()};
 {const u1=ui;ui=function(){const r=u1.apply(this,arguments);try{scRender()}catch(e){}return r}}
+
+// ---------- Match editor opened from the Commish images ----------
+// ME = the match on screen {d,w,A,B}. Data is looked up again on every save, so a cloud update in between is safe.
+let ME=null,meQ=Promise.resolve(),meTT=0;
+const meToast=t=>{const e=$("metoast");e.textContent=t;e.style.display="block";clearTimeout(meTT);meTT=setTimeout(()=>{e.style.display="none"},4500)};
+const meShut=()=>{ME=null;$("memodal").style.display="none"};
+// The match as it is on the schedule (its key, and whether the players are the other way round there), or null for a match that isn't on it.
+const meSch=()=>{const{d,w,A,B}=ME;for(const[a,b]of pairs(w)){const x=nm(d,a),y=nm(d,b);if(x==A&&y==B)return{d,A,B,k:tkey(d,A,B),fl:false};if(x==B&&y==A)return{d,A:x,B:y,k:tkey(d,x,y),fl:true}}return null};
+const meFind=L=>L.findIndex(m=>same(m,ME.w,ME.A,ME.B));
+const meRs=()=>S[ME.d].rs.find(r=>same(r,ME.w,ME.A,ME.B));
+// Handicap from this match's side: ga/gb = goals, pa/pb = extra balls on the iPad.
+const meHcp=sc=>{if(!sc)return null;const x=hget(ME.w,tmatches(ME.w,1).find(m=>m.k==sc.k)||sc,hpc());return sc.fl?{...x,pa:x.pb,pb:x.pa}:x};
+// Runs a change, then redraws whichever Commish images are open so they show it.
+function meDo(fn){const L=["timgbox","himgbox","tmkpbox","mkpbox","snbox","tsnbox"].filter(i=>$(i).dataset.on=="1");if(ed>=0||epk)clr();fn();save();ui();
+ meQ=meQ.then(async()=>{for(const id of L){const b=$(id);b.style.minHeight=b.offsetHeight+"px";
+  try{boxClear(id);if(id=="timgbox")await simgGo("t");else if(id=="himgbox")await simgGo("h");else if(id=="snbox"||id=="tsnbox"){pressSet(id,true);await snGo(true,id=="tsnbox")}else{pressSet(id,true);await mkpGo(id)}}catch(e){}b.style.minHeight=""}})}
+function meOpen(d,w,A,B){ME={d,w,A,B};meRender();$("memodal").style.display="flex";$("memodal").querySelector(".mbox").scrollTop=0}
+function meRender(note){const{d,w,A,B}=ME,s=S[d],mi=meFind(s.m),pi=meFind(s.p),m=mi>=0?s.m[mi]:pi>=0?s.p[pi]:null,rs=meRs(),ff=ffOf(d,w,A,B),sc=meSch(),fut=!arrived(w),pre=!!(m&&m.pre);
+ const hasT=!!sc&&TW.includes(w)&&!tskip(d,w,sc.A,sc.B),hasH=!!sc&&HW.includes(w)&&!pre&&!ff&&(!!S.h.pub[w]||!!S.h.draft[w]||w>=calWk());
+ const t=hasT?tget(w,tmatches(w).find(x=>x.k==sc.k)):null,h=hasH?meHcp(sc):null,side=n=>m?(m.a==n?"a":"b"):"",g=(n,k)=>{const v=m?(k=="i"?Math.round(innOf(m,side(n)))||"":m[k+side(n)]):"";return v==null?"":v};
+ const bh=n=>{const b=BASE[d].find(x=>x.n==n),o=s.pl[n];return o&&o.h!=null?o.h:b?b.h:""},goal=(n,p)=>m?g(n,"n"):h&&!h.tbd?h.g-h[p]:bh(n);
+ const st=ff?ffTx(ff):m?(pre&&pi>=0?"Preplayed · counts from match day":pi>=0?"Entered · not saved yet":(pre?"Preplayed · ":"")+"Score saved"):rs?"Make up"+(rs.cx?" · cancelled by "+(rs.cx=="*"?"both players":rs.cx):""):"Not played yet";
+ const num=(id,l,v,x)=>`<div><label for="${id}">${l}</label><input id="${id}" type="number" inputmode="numeric" min="0" value="${v}"${x||""}></div>`;
+ const line=(n,k,p)=>`<div class="men">${esc(n)}</div><div class="meg">${num("men"+k,"GOAL",goal(n,p))}${num("mes"+k,"FINAL SCORE",g(n,"s"))}${num("mei"+k,"INNINGS",g(n,"i"))}${num("mer"+k,"HIGH RUN",g(n,"r"))}</div>`;
+ $("met").textContent=A+" vs "+B;
+ $("meb").innerHTML=`<div class="dm" style="font-size:14px">${wl(w)} · ${DN[d]} Division<br><b>${esc(st)}</b></div>${note?`<div class="warn" style="font-size:14px;padding:8px 12px">${esc(note)}</div>`:""}`+
+  (hasT?`<div class="mes"><b>Match time</b><div class="btns" style="margin-top:6px;flex-wrap:nowrap"><select id="metm" aria-label="Match time" style="flex:1"><option value="">— time —</option><option value="6:30">6:30</option><option value="9:00">9:00</option><option value="other">Other…</option></select><input id="meto" aria-label="Other time" value="${esc(t.o||"")}" placeholder="e.g. 7:00" style="flex:1${t.t=="other"?"":";display:none"}"></div></div>`:"")+
+  (hasH?`<div class="mes"><b>Handicap</b><div class="me3">${num("mehg","IPAD GOAL",h.g)}${num("meha",esc(hshort(A))+" +",h.pa)}${num("mehb",esc(hshort(B))+" +",h.pb)}</div><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="meht" style="width:auto"${h.tbd?" checked":""}> TBD (can’t be determined yet)</label><div class="dm" id="mehr"></div></div>`:"")+
+  (ff?"":`<div class="mes"><b>Score</b>${fut?`<div class="dm">Week ${w} hasn’t been played yet, so a score entered now is stored as preplayed and counts from match day.</div>`:'<div class="dm">Save puts the score in the standings right away.</div>'}${line(A,"a","pa")}${line(B,"b","pb")}<label for="mew">WINNER (auto-selected when a player reaches their goal)</label><select id="mew"><option value="">— select —</option><option value="a">${esc(A)}</option><option value="b">${esc(B)}</option></select></div>`)+
+  `<div id="meerr" class="warn" role="alert" style="font-size:14px;padding:8px 12px"></div><div class="btns" style="margin-top:14px">${hasT||hasH||!ff?'<button type="button" id="mesv" class="sv">Save</button>':""}<button type="button" id="meno" class="cn">Close</button></div>
+  <div class="mes"><b>More</b><div class="btns" style="margin-top:6px">${m||ff?`<span id="medue">${duBtn(d,w,A,B)}</span>`:""}${m?'<button type="button" data-x="del" class="del">Remove Score</button>':""}${rs&&!m?`<button type="button" data-x="ff" style="background:${ff?"#6b7f95":"#a8483c"}">${ff?"Undo Forfeit":"Forfeit"}</button>`:""}${rs&&!m&&!ff?'<button type="button" data-x="cx" style="background:#d4780f">Change Who Cancelled</button><button type="button" data-x="unmk" class="del">Remove from Make Up List</button>':""}${!rs&&!m?'<button type="button" data-x="mk" style="background:#d4780f">Make Up</button>':""}<button type="button" data-x="ra" class="ghost">${esc(hshort(A))}’s results</button><button type="button" data-x="rb" class="ghost">${esc(hshort(B))}’s results</button></div></div>`;
+ const V=i=>$(i)?$(i).value:"";
+ if(hasT){$("metm").value=["6:30","9:00","other"].includes(t.t)?t.t:"";$("metm").onchange=()=>{$("meto").style.display=V("metm")=="other"?"":"none"}}
+ const auto2=()=>{const a=V("mesa")!==""&&+V("mesa")>=+V("mena"),b=V("mesb")!==""&&+V("mesb")>=+V("menb");if(a&&!b)$("mew").value="a";else if(b&&!a)$("mew").value="b"};
+ if(!ff){$("mew").value=m?(m.win==side(A)?"a":"b"):"";["mesa","mesb","mena","menb"].forEach(i=>$(i).oninput=auto2)}
+ // The goals under Score follow the handicap until a score or goal is typed.
+ const hs=()=>{const tb=$("meht").checked,G=+V("mehg"),a=G-V("meha"),b=G-V("mehb");["mehg","meha","mehb"].forEach(i=>$(i).disabled=tb);$("mehr").textContent=tb?"Handicap TBD":"Goals: "+hshort(A)+" "+a+" · "+hshort(B)+" "+b};
+ if(hasH){hs();["mehg","meha","mehb","meht"].forEach(i=>$(i).oninput=()=>{hs();if(!m&&$("mena")&&V("mena")==ME.g0&&V("menb")==ME.g1&&!$("meht").checked){$("mena").value=ME.g0=String(+V("mehg")-V("meha"));$("menb").value=ME.g1=String(+V("mehg")-V("mehb"));ME.s0=scv()}})}
+ const SF=["mena","menb","mesa","mesb","meia","meib","mera","merb","mew"],scv=()=>SF.map(V).join("|"),tv=()=>V("metm")+"|"+(V("metm")=="other"?V("meto").trim():""),hv=()=>$("meht")?[V("mehg"),V("meha"),V("mehb"),$("meht").checked].join("|"):"";
+ ME.g0=V("mena");ME.g1=V("menb");ME.s0=scv();ME.t0=tv();ME.h0=hv();
+ const err=x=>{$("meerr").textContent=x?"⚠ "+x:"";if(x)$("meerr").scrollIntoView({block:"nearest"})};err("");
+ if($("mesv"))$("mesv").onclick=async()=>{const dT=hasT&&tv()!=ME.t0,dH=hasH&&hv()!=ME.h0,dS=!ff&&scv()!=ME.s0;err("");if(!dT&&!dH&&!dS){meShut();return}
+  let nt=null,nh=null,ns=null;
+  if(dT){nt={t:V("metm"),o:V("metm")=="other"?V("meto").trim():""};if(!teff(nt))return err("Choose a time for this match")}
+  if(dH){const o={g:Math.round(+V("mehg")),pa:Math.round(+V("meha")),pb:Math.round(+V("mehb"))};nh=o;
+   if($("meht").checked)o.tbd=1;else if(!(o.g>0)||!(o.pa>=0)||!(o.pb>=0)||o.pa>=o.g||o.pb>=o.g)return err("The handicap numbers must be 0 or more and less than the iPad goal")}
+  if(dS){const v=i=>V(i)===""?NaN:+V(i);ns={a:A,b:B,sa:v("mesa"),sb:v("mesb"),ia:v("meia"),ib:v("meib"),ra:v("mera")||0,rb:v("merb")||0,na:v("mena"),nb:v("menb"),win:V("mew")};
+   if([ns.sa,ns.sb].some(x=>!(x>=0)))return err("Enter the final score for both players"+(hasH&&!m?". To change only the goals, use Handicap above":""));
+   if(!(ns.na>0)||!(ns.nb>0))return err("Enter the goal for both players");if(!(ns.ia>0)||!(ns.ib>0))return err("Enter innings for both players");if(!ns.win)return err("Select the winner");
+   ns.ba=+(ns.sa/ns.ia).toFixed(3);ns.bb=+(ns.sb/ns.ib).toFixed(3)}
+  if(nt){const sl=tslot(teff(nt)),n=tmatches(w).filter(x=>x.k!=sc.k&&tslot(teff(tget(w,x)))==sl).length+1;
+   if(sl&&tslot(teff(t))!=sl&&n>tmx(sl)&&!await askC("That makes "+n+" matches in the "+sl+" time slot (maximum "+tmx(sl)+"). Save anyway?"))return}
+  if(!ME)return;const told=[];
+  meDo(()=>{
+   if(nt){[S.t.pub[w],S.t.draft[w]].forEach(o=>{if(o)o[sc.k]={...nt}});if(S.t.pub[w])S.t.pubd[w]=today();else if(!S.t.draft[w])S.t.draft[w]={[sc.k]:{...nt}};told.push("time")}
+   if(nh){const y=sc.fl?{...nh,pa:nh.pb,pb:nh.pa}:nh;if(!S.h.pub[w])hfreeze(w);if(S.h.pub[w]){S.h.pub[w][sc.k]={...S.h.pub[w][sc.k],tbd:undefined,...y};if(!y.tbd)delete S.h.pub[w][sc.k].tbd;S.h.pubd[w]=today()}
+    if(S.h.draft[w]){const z=S.h.draft[w][sc.k]={...S.h.draft[w][sc.k],...y};if(y.tbd)delete z.e;else{delete z.tbd;z.e=1}}told.push("handicap")}
+   if(ns){const L=S[d],i=meFind(L.m),j=meFind(L.p),td=today();
+    if(i>=0)L.m[i]=mKeep(L.m[i],ns);
+    else if(j>=0){const x=mKeep(L.p[j],ns);if(arrived(w)){L.p.splice(j,1);x.sv=td;x.dt=x.pre?(x.idt||td):td;L.m.push(x)}else L.p[j]=x}
+    else if(arrived(w))L.m.push({...ns,wk:w,idt:td,pre:false,sv:td,dt:td});else L.p.push({...ns,wk:w,idt:td,pre:true});
+    told.push(arrived(w)?"score":"preplayed score")}});
+  meShut();meToast("✔ "+A+" vs "+B+": "+told.join(", ").replace(/, ([^,]*)$/," and $1")+" saved")};
+ $("meno").onclick=meShut}
+$("mex").onclick=meShut;$("memodal").onclick=async e=>{if(e.target.id=="memodal"){meShut();return}const x=e.target.dataset&&e.target.dataset.x;if(!x||!ME)return;const{d,w,A,B}=ME;
+ if(x=="ra"||x=="rb"){openPlayer(x=="ra"?A:B,d);return}
+ if(x=="del"){if(!await askC("Remove the score for "+A+" vs "+B+"? The match can then be entered again.")||!ME)return;meDo(()=>{["m","p"].forEach(k=>{S[d][k]=S[d][k].filter(m=>!same(m,w,A,B))});duClr(d,w,A,B)});meRender("Score removed.");return}
+ if(x=="mk"||x=="cx"){const cx=await askMu(A,B);if(!cx||!ME)return;meDo(()=>{const i=S[d].rs.findIndex(r=>same(r,w,A,B));if(i>=0)S[d].rs[i]={...S[d].rs[i],cx};else S[d].rs.push({wk:w,a:A,b:B,dt:today(),cx})});meRender(x=="mk"?"Moved to the Make Up List. You can also press Forfeit below.":"");return}
+ if(x=="unmk"){const sc=meSch();meDo(()=>{S[d].rs=S[d].rs.filter(r=>!same(r,w,A,B));
+   // The week is already published, so give the match a time there or the schedule image can't be made.
+   if(sc&&S.t.pub[w]&&!S.t.pub[w][sc.k]){const y=tmatches(w).find(q=>q.k==sc.k);if(y)S.t.pub[w][sc.k]={...tget(w,y)}}});
+  if(sc)meRender("Taken off the Make Up List. Check the match time.");else{meShut();meToast("✔ Taken off the Make Up List")}return}
+ if(x=="ff"){const cx=(meRs()||{}).cx;let l=cx;if(!meRs().ff&&(!l||l=="*")){l=await askMu(A,B,{t:"Forfeit",m:"Who forfeits the Week "+w+" match "+A+" vs "+B+"? That player gets a loss and the opponent gets a win.",b:"Both players (two losses)"});if(!l||!ME)return}
+  meDo(()=>{const i=S[d].rs.findIndex(r=>same(r,w,A,B));if(i<0)return;if(S[d].rs[i].ff){const{ff,ffd,...o}=S[d].rs[i];S[d].rs[i]=o;duClr(d,w,A,B)}else S[d].rs[i]={...S[d].rs[i],ff:l,ffd:today()}});meRender()}};
+const meHit=e=>{const a=e.target.closest&&e.target.closest(".mhot");if(!a)return;e.preventDefault();const{d,w,a:A,b:B}=a.dataset;if(B)meOpen(d,+w,A,B);else duEdit(d,A,+w)};
+document.addEventListener("click",meHit);document.addEventListener("keydown",e=>{if(e.key=="Enter")meHit(e);if(e.key=="Escape"&&ME&&$("cmodal").style.display!="flex"&&$("mumodal").style.display!="flex"&&$("pm").style.display!="flex")meShut()});
+{const u2=ui;ui=function(){const r=u2.apply(this,arguments);if(ME&&$("medue"))$("medue").innerHTML=duBtn(ME.d,ME.w,ME.A,ME.B);return r}}
 
 const W11V="s31-w11-sheet-2026-12-15",W11=[
  ["north","Ed Sierra","Eddie Kunz","6:30",150,56,0],["north","Mike Bads","John Schott","6:30",175,0,50,1],["north","Justin Muller","Kevin Falco","6:30",150,0,55],
